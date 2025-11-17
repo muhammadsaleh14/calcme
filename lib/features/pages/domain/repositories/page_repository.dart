@@ -1,0 +1,22 @@
+// --- File: features\pages\domain\repositories\page_repository.dart ---
+
+import '../entities/page.dart';
+import '../entities/transaction_object.dart';
+
+abstract class PageRepository {
+  Future<List<Page>> getAllPages();
+  Future<Page> getPageById(String pageId);
+  Future<List<Page>> getPagesByParentId(String parentId);
+  Future<void> createPage({required String name, String? parentPageId});
+
+  // ADD THESE TWO METHODS
+  Future<void> updatePageName(
+      {required String pageId, required String newName});
+  Future<void> deletePage({required String pageId});
+
+  Future<List<TransactionObject>> getTransactionsForPage(String pageId);
+  Future<void> addTransactionToPage({
+    required String pageId,
+    required TransactionObject transaction,
+  });
+}

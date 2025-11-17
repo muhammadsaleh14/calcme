@@ -1,0 +1,166 @@
+// --- File: features\pages\presentation\bloc\ledger_page_bloc.dart ---
+
+import 'package:calcme/features/pages/domain/entities/page.dart'; // Make sure this is imported
+import 'package:calcme/features/pages/domain/entities/transaction_object.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:math_expressions/math_expressions.dart' as math;
+import '../../../variables/domain/repositories/variable_repository.dart';
+import '../../domain/repositories/page_repository.dart';
+import 'ledger_page_event.dart';
+import 'ledger_page_state.dart';
+
+class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
+  final PageRepository _pageRepository;
+  final VariableRepository _variableRepository;
+
+  LedgerPageBloc({
+    required PageRepository pageRepository,
+    required VariableRepository variableRepository,
+  })  : _pageRepository = pageRepository,
+        _variableRepository = variableRepository,
+        super(const LedgerPageState()) {
+    on<LoadPage>(_onLoadPage);
+    on<ExpressionChanged>(_onExpressionChanged);
+    on<CommitTransaction>(_onCommitTransaction);
+    on<LabelChanged>(_onLabelChanged);
+  }
+
+  Future<void> _onLoadPage(
+      LoadPage event, Emitter<LedgerPageState> emit) async {
+    emit(state.copyWith(status: LedgerPageStatus.loading));
+    try {
+      // Fetch transactions, variables, AND CHILD PAGES concurrently
+      final transactionsFuture =
+          _pageRepository.getTransactionsForPage(event.pageId);
+      final variablesFuture = _variableRepository.getAllVariables();
+      // ADD THIS
+      final childPagesFuture = _pageRepository.getPagesByParentId(event.pageId);
+
+      final List<Page> breadcrumbPath = [];
+      String? currentPageId = event.pageId;
+
+      while (currentPageId != null) {
+        final page = await _pageRepository.getPageById(currentPageId);
+        breadcrumbPath.insert(0, page);
+        currentPageId = page.parentPageId;
+      }
+
+      final transactions = await transactionsFuture;
+      final variables = await variablesFuture;
+      // ADD THIS
+      final childPages = await childPagesFuture;
+
+      emit(state.copyWith(
+        status: LedgerPageStatus.success,
+        pageId: event.pageId,
+        transactions: transactions,
+        availableVariables: variables,
+        breadcrumbPath: breadcrumbPath,
+        childPages: childPages, // Emit the new list
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+          status: LedgerPageStatus.failure, errorMessage: e.toString()));
+    }
+  }
+  // ... (the rest of the BLoC file is unchanged)
+  void _onLabelChanged(LabelChanged event, Emitter<LedgerPageState> emit) {
+    emit(state.copyWith(currentLabel: event.label));
+  }
+
+  void _onExpressionChanged(
+      ExpressionChanged event, Emitter<LedgerPageState> emit) {
+    final expression = event.expression;
+    emit(state.copyWith(
+        currentExpression: expression, clearFaintSuggestion: true));
+    if (expression.isEmpty) {
+      return;
+    }
+    try {
+      String parsableExpression =
+          expression.replaceAll('×', '*').replaceAll('÷', '/');
+      math.ContextModel cm = math.ContextModel();
+      for (var variable in state.availableVariables) {
+        cm.bindVariableName(variable.name, math.Number(variable.currentValue));
+      }
+      math.Parser p = math.Parser();
+      math.Expression exp = p.parse(parsableExpression);
+      double evalResult = exp.evaluate(math.EvaluationType.REAL, cm);
+      String resultText = evalResult.toString();
+      if (resultText.endsWith('.0')) {
+        resultText = resultText.substring(0, resultText.length - 2);
+      }
+      emit(state.copyWith(faintSuggestionResult: '= $resultText'));
+    } catch (e) {
+      // Do nothing
+    }
+  }
+
+  Future<void> _onCommitTransaction(
+      CommitTransaction event, Emitter<LedgerPageState> emit) async {
+    if (state.currentExpression.isEmpty || state.pageId == null) return;
+    final originalExpression = state.currentExpression;
+    String expressionToCalculate = originalExpression;
+    String? variableToAssign;
+    if (originalExpression.contains('=')) {
+      final parts = originalExpression.split('=');
+      if (parts.length == 2 && parts[0].trim().isNotEmpty) {
+        variableToAssign = parts[0].trim();
+        expressionToCalculate = parts[1].trim();
+      } else {
+        return;
+      }
+    }
+    try {
+      String parsableExpression =
+          expressionToCalculate.replaceAll('×', '*').replaceAll('÷', '/');
+      math.ContextModel cm = math.ContextModel();
+      for (var variable in state.availableVariables) {
+        cm.bindVariableName(variable.name, math.Number(variable.currentValue));
+      }
+      math.Parser p = math.Parser();
+      math.Expression exp = p.parse(parsableExpression);
+      final double result = exp.evaluate(math.EvaluationType.REAL, cm);
+      final RegExp variableRegex = RegExp(r'[a-zA-Z_][a-zA-Z0-9_]*');
+      final varNamesInExpression = variableRegex
+          .allMatches(expressionToCalculate)
+          .map((m) => m.group(0)!)
+          .toSet();
+      final Map<String, double> contextSnapshot = {};
+      for (var variable in state.availableVariables) {
+        if (varNamesInExpression.contains(variable.name)) {
+          contextSnapshot[variable.name] = variable.currentValue;
+        }
+      }
+      final newTransaction = TransactionObject(
+        id: '',
+        expression: originalExpression,
+        label: state.currentLabel.isEmpty ? null : state.currentLabel,
+        result: result,
+        assignedVariable: variableToAssign,
+        createdAt: Timestamp.now(),
+        contextSnapshot: contextSnapshot,
+        operandLabels: state.currentOperandLabels,
+      );
+      await _pageRepository.addTransactionToPage(
+        pageId: state.pageId!,
+        transaction: newTransaction,
+      );
+      if (variableToAssign != null) {
+        await _variableRepository.createOrUpdateVariable(
+          name: variableToAssign,
+          value: result,
+        );
+      }
+      add(LoadPage(state.pageId!));
+      emit(state.copyWith(
+        currentExpression: '',
+        currentLabel: '',
+        clearFaintSuggestion: true,
+      ));
+    } catch (e) {
+      print("Error during transaction commit: $e");
+    }
+  }
+}

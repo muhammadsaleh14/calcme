@@ -1,0 +1,30 @@
+// In lib/features/notebook/presentation/bloc/notebook_event.dart
+import 'package:equatable/equatable.dart';
+
+abstract class NotebookEvent extends Equatable {
+  const NotebookEvent();
+  @override
+  List<Object?> get props => [];
+}
+
+class LoadHierarchy extends NotebookEvent {}
+
+class CreatePage extends NotebookEvent {
+  final String name;
+  final String? parentPageId;
+
+  const CreatePage({required this.name, this.parentPageId});
+}
+
+class UpdatePageName extends NotebookEvent {
+  final String pageId;
+  final String newName;
+
+  const UpdatePageName({required this.pageId, required this.newName});
+}
+
+class DeletePage extends NotebookEvent {
+  final String pageId;
+
+  const DeletePage({required this.pageId});
+}

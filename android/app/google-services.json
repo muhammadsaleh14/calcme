@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "174599580702",
+    "project_id": "calcme-1b3ed",
+    "storage_bucket": "calcme-1b3ed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174599580702:android:6ed4f1b3b18c352b3d920f",
+        "android_client_info": {
+          "package_name": "com.example.calcme"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA5XIJxOQAodphSxwSWnTIh8ty1OK61gAE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
