@@ -5,6 +5,7 @@ import '../entities/transaction_object.dart';
 
 abstract class PageRepository {
   Future<List<Page>> getAllPages();
+  Future<List<TransactionObject>> getAllTransactions();
   Future<Page> getPageById(String pageId);
   Future<List<Page>> getPagesByParentId(String parentId);
   Future<void> createPage({required String name, String? parentPageId});

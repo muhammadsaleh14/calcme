@@ -1,11 +1,11 @@
 // --- File: features/pages/presentation/widgets/expression_renderer.dart ---
 
+import 'package:calcme/features/pages/presentation/bloc/ledger_page_bloc.dart';
+import 'package:calcme/features/pages/presentation/bloc/ledger_page_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../domain/entities/transaction_object.dart';
-import '../bloc/ledger_page_bloc.dart';
-import '../bloc/ledger_page_event.dart';
-import '../bloc/ledger_page_state.dart';
 
 /// Renders the transaction expression as a series of interactive chips.
 class ExpressionRenderer extends StatelessWidget {
@@ -15,14 +15,12 @@ class ExpressionRenderer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // This regex finds all numbers (including decimals) AND all valid variable names.
     final RegExp operandRegex = RegExp(r'([a-zA-Z_][a-zA-Z0-9_]*|\d*\.?\d+)');
     final List<Widget> widgets = [];
     int lastMatchEnd = 0;
     int operandIndex = 0;
 
     for (final match in operandRegex.allMatches(transaction.expression)) {
-      // Add the operator/space part that came before this operand
       if (match.start > lastMatchEnd) {
         widgets.add(
           Padding(
@@ -38,28 +36,44 @@ class ExpressionRenderer extends StatelessWidget {
       }
 
       final operandText = match.group(0)!;
-      final uniqueKey = '${operandText}_$operandIndex';
-      final label = transaction.operandLabels[uniqueKey];
 
-      // --- THIS IS THE CHANGE ---
-      // We are now using our new custom _OperandChip widget.
-      widgets.add(
-        _OperandChip(
-          value: operandText,
-          label: label,
-          onPressed: () {
-            _showOperandLabelDialog(
-                context, transaction, uniqueKey, operandText);
-          },
-        ),
-      );
-      // --- END OF CHANGE ---
+      // --- NEW LOGIC: DETECT IF OPERAND IS A VARIABLE OR A NUMBER ---
+      final bool isVariable = double.tryParse(operandText) == null;
+
+      if (isVariable) {
+        // --- THIS IS A VARIABLE ---
+        final snapshotValue = transaction.contextSnapshot[operandText];
+        widgets.add(
+          _OperandChip(
+            displayText: operandText, // e.g., "tax_rate"
+            subText: snapshotValue?.toString(), // e.g., "0.07"
+            isVariable: true, // This flag will change the styling
+            onPressed: null, // Variables are not tappable for labeling
+          ),
+        );
+      } else {
+        // --- THIS IS A NUMBER ---
+        final uniqueKey = '${operandText}_$operandIndex';
+        final label = transaction.operandLabels[uniqueKey];
+        widgets.add(
+          _OperandChip(
+            displayText: operandText, // e.g., "150"
+            subText: label, // e.g., "Groceries"
+            isVariable: false,
+            onPressed: () {
+              // Numbers are tappable
+              _showOperandLabelDialog(
+                  context, transaction, uniqueKey, operandText);
+            },
+          ),
+        );
+      }
+      // --- END OF NEW LOGIC ---
 
       lastMatchEnd = match.end;
       operandIndex++;
     }
 
-    // Add any trailing characters after the last operand (e.g., a closing parenthesis)
     if (lastMatchEnd < transaction.expression.length) {
       widgets.add(
         Padding(
@@ -74,56 +88,71 @@ class ExpressionRenderer extends StatelessWidget {
 
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 4.0, // spacing for wrapped lines
-      spacing: 4.0, // horizontal spacing between elements
+      runSpacing: 4.0,
+      spacing: 4.0,
       children: widgets,
     );
   }
 }
 
-/// A custom chip widget that displays a label above its value.
+/// A custom chip widget that displays a sub-text (label or value) above its main text.
+/// It changes its style based on whether it represents a variable or a labeled number.
 class _OperandChip extends StatelessWidget {
-  final String value;
-  final String? label;
-  final VoidCallback onPressed;
+  final String displayText;
+  final String? subText;
+  final bool isVariable;
+  final VoidCallback? onPressed;
 
   const _OperandChip({
-    required this.value,
-    this.label,
-    required this.onPressed,
+    required this.displayText,
+    this.subText,
+    required this.isVariable,
+    this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Using InkWell inside a Material widget to get a nice ripple effect on tap.
+    // Determine colors based on the type of operand
+    final Color backgroundColor = isVariable
+        ? Colors.green.shade50 // Distinct color for variables
+        : subText != null
+            ? Colors.blue.shade50 // Color for user-labeled numbers
+            : Colors.grey.shade200; // Color for plain numbers
+
+    final Color subTextColor = isVariable
+        ? Colors.green.shade900 // Darker green for variable value
+        : Colors.blue.shade800; // Blue for user label
+
     return Material(
-      color: label != null ? Colors.blue.shade50 : Colors.grey.shade200,
+      color: backgroundColor,
       borderRadius: BorderRadius.circular(8.0),
       child: InkWell(
-        onTap: onPressed,
+        onTap:
+            onPressed, // Will be null for variables, disabling the tap effect
         borderRadius: BorderRadius.circular(8.0),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 1. The Label (only shown if it exists)
-              if (label != null)
+              // 1. The Sub-Text (Label or Snapshot Value)
+              if (subText != null)
                 Text(
-                  label!,
+                  subText!,
                   style: TextStyle(
-                    color: Colors.blue.shade800,
+                    color: subTextColor,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              // 2. The Original Value
+              // 2. The Original Value (Number or Variable Name)
               Text(
-                value,
-                style: const TextStyle(
+                displayText,
+                style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: isVariable ? FontWeight.w600 : FontWeight.w500,
                   color: Colors.black87,
+                  fontFamily: isVariable ? 'monospace' : null,
                 ),
               ),
             ],
@@ -134,9 +163,15 @@ class _OperandChip extends StatelessWidget {
   }
 }
 
-// The dialog logic remains unchanged as it works correctly.
+// --- From file: features/pages/presentation/widgets/expression_renderer.dart ---
+
+// --- From file: features/pages/presentation/widgets/expression_renderer.dart ---
+
+// --- From file: features/pages/presentation/widgets/expression_renderer.dart ---
+
 void _showOperandLabelDialog(BuildContext context,
     TransactionObject transaction, String uniqueKey, String originalValue) {
+  // This is the "outer" controller. The "Save" button will read its final value.
   final controller =
       TextEditingController(text: transaction.operandLabels[uniqueKey] ?? '');
   final suggestions =
@@ -148,6 +183,7 @@ void _showOperandLabelDialog(BuildContext context,
       return AlertDialog(
         title: Text('Label for "$originalValue"'),
         content: Autocomplete<String>(
+          // The options builder now correctly triggers on every keystroke.
           optionsBuilder: (TextEditingValue textEditingValue) {
             if (textEditingValue.text.isEmpty) {
               return const Iterable<String>.empty();
@@ -158,21 +194,50 @@ void _showOperandLabelDialog(BuildContext context,
                   .contains(textEditingValue.text.toLowerCase());
             });
           },
+
+          // When a suggestion is selected, we update the controller that
+          // the text field is ACTUALLY using.
           onSelected: (String selection) {
+            // Note: onSelected automatically updates the fieldController's text.
+            // We just need to sync it back to our main controller.
             controller.text = selection;
-            // Manually move cursor to the end after selection
-            controller.selection = TextSelection.fromPosition(
-                TextPosition(offset: controller.text.length));
           },
+
           fieldViewBuilder: (BuildContext context,
+              // This is the internal controller that Autocomplete listens to.
               TextEditingController fieldController,
               FocusNode fieldFocusNode,
               VoidCallback onFieldSubmitted) {
+            // --- THIS IS THE FIX ---
+
+            // 1. Sync initial value: Give the internal controller the starting text.
             fieldController.text = controller.text;
-            fieldController.selection = TextSelection.fromPosition(
-                TextPosition(offset: fieldController.text.length));
+
+            // 2. Create the listener: On EVERY keystroke the user makes in the
+            //    TextField, this listener will fire.
+            void listener() {
+              // 3. Sync back: We update our "outer" controller with the text
+              //    from the internal one.
+              controller.text = fieldController.text;
+            }
+
+            fieldController.addListener(listener);
+
+            // We must also remove the listener when the dialog is disposed
+            // to prevent memory leaks.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!fieldFocusNode.hasPrimaryFocus &&
+                  fieldFocusNode.context != null &&
+                  !dialogContext.mounted) {
+                fieldController.removeListener(listener);
+              }
+            });
+
+            // 4. The TextField MUST use the internal `fieldController` for
+            //    the Autocomplete to receive updates.
             return TextField(
-              controller: fieldController,
+              controller:
+                  fieldController, // <-- Use the INTERNAL controller here
               focusNode: fieldFocusNode,
               autofocus: true,
               decoration: const InputDecoration(hintText: 'Enter a label'),
@@ -188,6 +253,8 @@ void _showOperandLabelDialog(BuildContext context,
             onPressed: () {
               final newLabels =
                   Map<String, String>.from(transaction.operandLabels);
+
+              // Thanks to our listener, this "outer" controller now has the correct, final text.
               final newLabelText = controller.text.trim();
 
               if (newLabelText.isEmpty) {

@@ -25,12 +25,24 @@ abstract class PageFirebaseDataSource {
   });
   Future<List<String>> getOperandLabelSuggestions();
   Future<void> addOperandLabelSuggestion(String label);
+   Future<List<TransactionObjectModel>> getAllTransactions();
 }
 
 class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
   final FirebaseFirestore firestore;
 
   PageFirebaseDataSourceImpl({required this.firestore});
+
+  @override
+  Future<List<TransactionObjectModel>> getAllTransactions() async {
+    final snapshot = await firestore
+        .collectionGroup('transactions')
+        .orderBy('createdAt', descending: true) // Newest first
+        .get();
+    return snapshot.docs
+        .map((doc) => TransactionObjectModel.fromSnapshot(doc))
+        .toList();
+  }
 
   // --- IMPLEMENT THE NEW METHODS ---
   @override
@@ -131,7 +143,8 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
         .orderBy('createdAt', descending: false)
         .get();
     return snapshot.docs
-        .map((doc) => TransactionObjectModel.fromSnapshot(doc))
+        .map((doc) =>
+            TransactionObjectModel.fromSnapshot(doc, parentPageId: pageId))
         .toList();
   }
 
@@ -152,6 +165,7 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
     required String pageId,
     required TransactionObject transaction,
   }) async {
+    print('Updating transaction with ID: ${transaction.operandLabels}');
     await firestore
         .collection('pages')
         .doc(pageId)

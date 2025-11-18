@@ -6,6 +6,7 @@ import '../../domain/entities/transaction_object.dart';
 class TransactionObjectModel extends TransactionObject {
   const TransactionObjectModel({
     required super.id,
+     super.pageId,
     required super.expression,
     super.label,
     required super.result,
@@ -15,10 +16,12 @@ class TransactionObjectModel extends TransactionObject {
     required super.operandLabels,
   });
 
-  factory TransactionObjectModel.fromSnapshot(DocumentSnapshot doc) {
+  factory TransactionObjectModel.fromSnapshot(DocumentSnapshot doc,
+      {String? parentPageId}) {
     final data = doc.data() as Map<String, dynamic>;
     return TransactionObjectModel(
       id: doc.id,
+      pageId: parentPageId ?? doc.reference.parent.parent?.id,
       expression: data['expression'] ?? '',
       label: data['label'],
       result: (data['result'] as num?)?.toDouble() ?? 0.0,

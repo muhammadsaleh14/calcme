@@ -2,6 +2,7 @@
 
 import 'package:calcme/app/di/injector.dart';
 import 'package:calcme/features/notebook/presentation/pages/notebook_page_helpers.dart';
+import 'package:calcme/features/pages/presentation/pages/all_transactions_page.dart';
 import 'package:calcme/features/variables/presentation/pages/variables_page.dart';
 import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,6 +23,16 @@ class NotebookPage extends StatelessWidget {
         appBar: AppBar(
           title: const Text('My Notebook'),
           actions: [
+             IconButton(
+              icon: const Icon(Icons.history_outlined),
+              tooltip: 'All Transactions',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const AllTransactionsPage()),
+                );
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.tune),
               tooltip: 'Manage Variables',

@@ -2,6 +2,7 @@ import 'package:calcme/features/notebook/presentation/bloc/notebook_bloc.dart';
 import 'package:calcme/features/pages/data/datasources/page_firebase_datasource.dart';
 import 'package:calcme/features/pages/data/repositories/page_repository_impl.dart';
 import 'package:calcme/features/pages/domain/repositories/page_repository.dart';
+import 'package:calcme/features/pages/presentation/bloc/all_transactions_bloc.dart';
 import 'package:calcme/features/pages/presentation/bloc/ledger_page_bloc.dart';
 import 'package:calcme/features/variables/presentation/bloc/variables_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -20,8 +21,9 @@ void setupLocator() {
         pageRepository: sl(),
         variableRepository: sl(),
       ));
-   sl.registerFactory(() => NotebookBloc(pageRepository: sl()));
-    sl.registerFactory(() => VariablesBloc(variableRepository: sl()));
+  sl.registerFactory(() => NotebookBloc(pageRepository: sl()));
+  sl.registerFactory(() => VariablesBloc(variableRepository: sl()));
+  sl.registerFactory(() => AllTransactionsBloc(pageRepository: sl()));
   // Repositories
   sl.registerLazySingleton<PageRepository>(
     () => PageRepositoryImpl(dataSource: sl()),
@@ -35,7 +37,7 @@ void setupLocator() {
   sl.registerLazySingleton<VariableFirebaseDataSource>(
     () => VariableFirebaseDataSourceImpl(firestore: sl()),
   );
-   sl.registerLazySingleton<PageFirebaseDataSource>(
+  sl.registerLazySingleton<PageFirebaseDataSource>(
     () => PageFirebaseDataSourceImpl(firestore: sl()),
   );
 

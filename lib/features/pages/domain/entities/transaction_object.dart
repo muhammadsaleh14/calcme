@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 class TransactionObject extends Equatable {
   final String id;
+  final String? pageId;
   final String expression;
   final String? label;
   final double result;
@@ -14,6 +15,7 @@ class TransactionObject extends Equatable {
 
   const TransactionObject({
     required this.id,
+    this.pageId, 
     required this.expression,
     this.label,
     required this.result,
@@ -25,6 +27,7 @@ class TransactionObject extends Equatable {
 
   TransactionObject copyWith({
     String? id,
+    String? pageId, 
     String? expression,
     String? label,
     double? result,
@@ -35,6 +38,7 @@ class TransactionObject extends Equatable {
   }) {
     return TransactionObject(
       id: id ?? this.id,
+      pageId: pageId ?? this.pageId, 
       expression: expression ?? this.expression,
       label: label ?? this.label,
       result: result ?? this.result,
@@ -48,6 +52,7 @@ class TransactionObject extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        pageId,
         expression,
         label,
         result,

@@ -10,8 +10,15 @@ import 'expression_renderer.dart'; // <-- IMPORT FOR THE NEW WIDGET
 
 class TransactionCard extends StatefulWidget {
   final TransactionObject transaction;
+  final String? pageName;
+  final VoidCallback? onPageNameTapped;
 
-  const TransactionCard({super.key, required this.transaction});
+  const TransactionCard({
+    super.key,
+    required this.transaction,
+    this.pageName, // <-- ADD TO CONSTRUCTOR
+    this.onPageNameTapped,
+  });
 
   @override
   State<TransactionCard> createState() => _TransactionCardState();
@@ -37,6 +44,19 @@ class _TransactionCardState extends State<TransactionCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+               if (widget.pageName != null) ...[
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: ActionChip(
+                    avatar: const Icon(Icons.description_outlined, size: 16),
+                    label: Text(widget.pageName!),
+                    onPressed: widget.onPageNameTapped,
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: Colors.grey.shade200,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
