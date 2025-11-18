@@ -2,7 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 import '../../../variables/domain/entities/variable.dart';
-import '../../domain/entities/page.dart'; // Import Page
+import '../../domain/entities/page.dart';
 import '../../domain/entities/transaction_object.dart';
 
 enum LedgerPageStatus { initial, loading, success, failure }
@@ -10,14 +10,13 @@ enum LedgerPageStatus { initial, loading, success, failure }
 class LedgerPageState extends Equatable {
   final LedgerPageStatus status;
   final String? pageId;
-   final List<Page> childPages;
   final List<TransactionObject> transactions;
   final List<Variable> availableVariables;
-  // ADD THIS PROPERTY
   final List<Page> breadcrumbPath;
+  final List<Page> childPages;
   final String currentExpression;
   final String currentLabel;
-  final String currentAssignedVariable;
+  // THIS IS THE NEW PROPERTY FOR MANAGING LABELS IN REAL-TIME
   final Map<String, String> currentOperandLabels;
   final String? faintSuggestionResult;
   final String? errorMessage;
@@ -25,14 +24,13 @@ class LedgerPageState extends Equatable {
   const LedgerPageState({
     this.status = LedgerPageStatus.initial,
     this.pageId,
-     this.childPages = const [],
     this.transactions = const [],
     this.availableVariables = const [],
-    // INITIALIZE IT
     this.breadcrumbPath = const [],
+    this.childPages = const [],
     this.currentExpression = '',
     this.currentLabel = '',
-    this.currentAssignedVariable = '',
+    // INITIALIZE IT
     this.currentOperandLabels = const {},
     this.faintSuggestionResult,
     this.errorMessage,
@@ -43,11 +41,11 @@ class LedgerPageState extends Equatable {
     String? pageId,
     List<TransactionObject>? transactions,
     List<Variable>? availableVariables,
-    List<Page>? childPages,
     List<Page>? breadcrumbPath,
+    List<Page>? childPages,
     String? currentExpression,
     String? currentLabel,
-    String? currentAssignedVariable,
+    // ADD TO COPYWITH
     Map<String, String>? currentOperandLabels,
     String? faintSuggestionResult,
     String? errorMessage,
@@ -58,13 +56,11 @@ class LedgerPageState extends Equatable {
       pageId: pageId ?? this.pageId,
       transactions: transactions ?? this.transactions,
       availableVariables: availableVariables ?? this.availableVariables,
-      // ADD THIS
       breadcrumbPath: breadcrumbPath ?? this.breadcrumbPath,
       childPages: childPages ?? this.childPages,
       currentExpression: currentExpression ?? this.currentExpression,
       currentLabel: currentLabel ?? this.currentLabel,
-      currentAssignedVariable:
-          currentAssignedVariable ?? this.currentAssignedVariable,
+      // ADD TO COPYWITH
       currentOperandLabels: currentOperandLabels ?? this.currentOperandLabels,
       faintSuggestionResult: clearFaintSuggestion
           ? null
@@ -83,7 +79,7 @@ class LedgerPageState extends Equatable {
         childPages,
         currentExpression,
         currentLabel,
-        currentAssignedVariable,
+        // ADD TO PROPS
         currentOperandLabels,
         faintSuggestionResult,
         errorMessage,

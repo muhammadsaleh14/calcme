@@ -1,5 +1,6 @@
 // --- File: features\pages\presentation\bloc\ledger_page_event.dart ---
 
+import 'package:calcme/features/pages/domain/entities/transaction_object.dart';
 import 'package:equatable/equatable.dart';
 
 abstract class LedgerPageEvent extends Equatable {
@@ -27,4 +28,26 @@ class LabelChanged extends LedgerPageEvent {
 
   @override
   List<Object> get props => [label];
+}
+
+/// Fired when a user adds, updates, or removes a label for a number.
+class OperandLabelChanged extends LedgerPageEvent {
+  final String uniqueNumberKey;
+  final String labelText; // Can be empty to signify removal
+
+  const OperandLabelChanged(
+      {required this.uniqueNumberKey, required this.labelText});
+
+  @override
+  List<Object> get props => [uniqueNumberKey, labelText];
+}
+
+/// Fired when an entire existing transaction needs to be updated.
+class UpdateTransaction extends LedgerPageEvent {
+  final TransactionObject transaction;
+
+  const UpdateTransaction({required this.transaction});
+
+  @override
+  List<Object> get props => [transaction];
 }

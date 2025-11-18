@@ -44,4 +44,12 @@ class PageRepositoryImpl implements PageRepository {
     required TransactionObject transaction,
   }) =>
       dataSource.addTransactionToPage(pageId: pageId, transaction: transaction);
+  @override
+  Future<void> updateTransaction({
+    required String pageId,
+    required TransactionObject transaction,
+  }) =>
+      dataSource.updateTransaction(pageId: pageId, transaction: transaction);
+
+
 }

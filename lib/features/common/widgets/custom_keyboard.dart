@@ -3,18 +3,9 @@
 import 'package:flutter/material.dart';
 import 'keyboard_button.dart';
 
-/// A reusable custom keyboard widget for calculations.
-///
-/// This keyboard provides a consistent input experience for both the
-/// stand-alone calculator and the ledger.
 class CustomKeyboard extends StatefulWidget {
-  /// Callback for when a character (number, letter, operator) is pressed.
   final ValueSetter<String> onCharacterAppend;
-
-  /// Callback for when the delete/backspace button is pressed.
   final VoidCallback onDelete;
-
-  /// Callback for when the equals/calculate button is pressed.
   final VoidCallback onCalculate;
 
   const CustomKeyboard({
@@ -39,62 +30,35 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildTopRow(),
-          Expanded(
-            child: Row(
-              children: [
-                // The main keypad area that switches between numbers and letters
-                Expanded(
-                  flex: 3,
-                  child: _isNumericView
-                      ? _buildNumericPad()
-                      : _buildAlphabeticalPad(),
-                ),
-                // The persistent operator column
-                Expanded(
-                  flex: 1,
-                  child: _buildOperatorColumn(),
-                ),
-              ],
-            ),
-          ),
+          _isNumericView ? _buildNumericPad() : _buildAlphabeticalPad(),
         ],
       ),
     );
   }
 
-  /// Builds the top utility row (ABC, parentheses, delete).
-  Widget _buildTopRow() {
-    return Row(
-      children: [
-        KeyboardButton(
-          text: _isNumericView ? 'ABC' : '123',
-          onPressed: () => setState(() => _isNumericView = !_isNumericView),
-          backgroundColor: kUtilityButtonColor,
-        ),
-        KeyboardButton(
-          text: '(',
-          onPressed: () => widget.onCharacterAppend('('),
-          backgroundColor: kUtilityButtonColor,
-        ),
-        KeyboardButton(
-          text: ')',
-          onPressed: () => widget.onCharacterAppend(')'),
-          backgroundColor: kUtilityButtonColor,
-        ),
-        KeyboardButton(
-          text: '⌫',
-          onPressed: widget.onDelete,
-          backgroundColor: kUtilityButtonColor,
-        ),
-      ],
-    );
-  }
-
-  /// Builds the 4x3 numeric keypad including the decimal point.
   Widget _buildNumericPad() {
     return Column(
       children: [
+        Row(
+          children: [
+            KeyboardButton(
+                text: '(',
+                onPressed: () => widget.onCharacterAppend('('),
+                backgroundColor: kUtilityButtonColor),
+            KeyboardButton(
+                text: ')',
+                onPressed: () => widget.onCharacterAppend(')'),
+                backgroundColor: kUtilityButtonColor),
+            KeyboardButton(
+                text: 'ABC',
+                onPressed: () => setState(() => _isNumericView = false),
+                backgroundColor: kUtilityButtonColor),
+            KeyboardButton(
+                text: '⌫',
+                onPressed: widget.onDelete,
+                backgroundColor: kUtilityButtonColor),
+          ],
+        ),
         Row(
           children: [
             KeyboardButton(
@@ -103,6 +67,10 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
                 text: '8', onPressed: () => widget.onCharacterAppend('8')),
             KeyboardButton(
                 text: '9', onPressed: () => widget.onCharacterAppend('9')),
+            KeyboardButton(
+                text: '÷',
+                onPressed: () => widget.onCharacterAppend('÷'),
+                backgroundColor: kOperatorButtonColor),
           ],
         ),
         Row(
@@ -113,6 +81,10 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
                 text: '5', onPressed: () => widget.onCharacterAppend('5')),
             KeyboardButton(
                 text: '6', onPressed: () => widget.onCharacterAppend('6')),
+            KeyboardButton(
+                text: '×',
+                onPressed: () => widget.onCharacterAppend('×'),
+                backgroundColor: kOperatorButtonColor),
           ],
         ),
         Row(
@@ -123,69 +95,106 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
                 text: '2', onPressed: () => widget.onCharacterAppend('2')),
             KeyboardButton(
                 text: '3', onPressed: () => widget.onCharacterAppend('3')),
+            KeyboardButton(
+                text: '-',
+                onPressed: () => widget.onCharacterAppend('-'),
+                backgroundColor: kOperatorButtonColor),
           ],
         ),
         Row(
           children: [
             KeyboardButton(
-                text: '0',
-                onPressed: () => widget.onCharacterAppend('0'),
-                flex: 2),
-            KeyboardButton(
                 text: '.', onPressed: () => widget.onCharacterAppend('.')),
+            KeyboardButton(
+                text: '0', onPressed: () => widget.onCharacterAppend('0')),
+            KeyboardButton(
+                text: '=',
+                onPressed: widget.onCalculate,
+                backgroundColor: kOperatorButtonColor),
+            KeyboardButton(
+                text: '+',
+                onPressed: () => widget.onCharacterAppend('+'),
+                backgroundColor: kOperatorButtonColor),
           ],
         ),
       ],
     );
   }
 
-  /// Builds the persistent vertical operator column.
-  Widget _buildOperatorColumn() {
+  /// Builds the alphabetical (QWERTY) keypad with a functional bottom row.
+  Widget _buildAlphabeticalPad() {
+    const topKeys = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'];
+    const midKeys = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'];
+    const botKeys = ['z', 'x', 'c', 'v', 'b', 'n', 'm', '_'];
+
     return Column(
       children: [
-        KeyboardButton(
-            text: '÷',
-            onPressed: () => widget.onCharacterAppend('÷'),
-            backgroundColor: kOperatorButtonColor),
-        KeyboardButton(
-            text: '×',
-            onPressed: () => widget.onCharacterAppend('×'),
-            backgroundColor: kOperatorButtonColor),
-        KeyboardButton(
-            text: '-',
-            onPressed: () => widget.onCharacterAppend('-'),
-            backgroundColor: kOperatorButtonColor),
-        KeyboardButton(
-            text: '+',
-            onPressed: () => widget.onCharacterAppend('+'),
-            backgroundColor: kOperatorButtonColor),
-        KeyboardButton(
-            text: '=',
-            onPressed: widget.onCalculate,
-            backgroundColor: kOperatorButtonColor),
+        Row(
+          children: [
+            KeyboardButton(
+                text: '(',
+                onPressed: () => widget.onCharacterAppend('('),
+                backgroundColor: kUtilityButtonColor),
+            KeyboardButton(
+                text: ')',
+                onPressed: () => widget.onCharacterAppend(')'),
+                backgroundColor: kUtilityButtonColor),
+            KeyboardButton(
+                text: '123',
+                onPressed: () => setState(() => _isNumericView = true),
+                backgroundColor: kUtilityButtonColor),
+            KeyboardButton(
+                text: '⌫',
+                onPressed: widget.onDelete,
+                backgroundColor: kUtilityButtonColor),
+          ],
+        ),
+        Row(
+          children: topKeys
+              .map((k) => KeyboardButton(
+                  text: k, onPressed: () => widget.onCharacterAppend(k)))
+              .toList(),
+        ),
+        Row(
+          children: midKeys
+              .map((k) => KeyboardButton(
+                  text: k, onPressed: () => widget.onCharacterAppend(k)))
+              .toList(),
+        ),
+        Row(
+          children: botKeys
+              .map((k) => KeyboardButton(
+                  text: k, onPressed: () => widget.onCharacterAppend(k)))
+              .toList(),
+        ),
+        // --- THIS IS THE NEW, FUNCTIONAL BOTTOM ROW ---
+        // It replaces the empty SizedBox.
+        Row(
+          children: [
+            // A wider space bar using the 'flex' property.
+            KeyboardButton(
+              text: 'space',
+              onPressed: () => widget.onCharacterAppend(' '),
+              flex: 4, // Make it take up more space
+              backgroundColor: kUtilityButtonColor,
+            ),
+            // A button to switch back to the numeric view.
+            KeyboardButton(
+              text: 'done',
+              onPressed: () => setState(() => _isNumericView = true),
+              flex: 2,
+              backgroundColor: kUtilityButtonColor,
+            ),
+            // The equals/calculate button is still available.
+            KeyboardButton(
+              text: '=',
+              onPressed: widget.onCalculate,
+              flex: 1,
+              backgroundColor: kOperatorButtonColor,
+            ),
+          ],
+        )
       ],
-    );
-  }
-
-  /// Builds the alphabetical (QWERTY) keypad.
-  Widget _buildAlphabeticalPad() {
-    const keys = [
-      ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-      ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-      ['z', 'x', 'c', 'v', 'b', 'n', 'm', '_'],
-    ];
-
-    return Column(
-      children: keys.map((row) {
-        return Row(
-          children: row.map((key) {
-            return KeyboardButton(
-              text: key,
-              onPressed: () => widget.onCharacterAppend(key),
-            );
-          }).toList(),
-        );
-      }).toList(),
     );
   }
 }

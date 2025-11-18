@@ -2,11 +2,11 @@
 
 import 'package:flutter/material.dart';
 
-// Define some consistent colors for the keyboard
+// Color constants remain the same
 const kKeyboardBackgroundColor = Color(0xFF212121);
 const kNumberButtonColor = Color(0xFF424242);
 const kOperatorButtonColor = Colors.orange;
-const kUtilityButtonColor = Color(0xFF616161);
+const kUtilityButtonColor = Color(0xFF424242);
 
 class KeyboardButton extends StatelessWidget {
   final String text;
@@ -27,7 +27,7 @@ class KeyboardButton extends StatelessWidget {
     return Expanded(
       flex: flex,
       child: Padding(
-        padding: const EdgeInsets.all(4.0),
+        padding: const EdgeInsets.all(1.0),
         child: ElevatedButton(
           onPressed: onPressed,
           style: ElevatedButton.styleFrom(
@@ -35,12 +35,14 @@ class KeyboardButton extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            // Make padding slightly more compact
+            padding: const EdgeInsets.symmetric(vertical: 12),
           ),
           child: Text(
             text,
+            // Adjust font size for a more compact look
             style: const TextStyle(
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: FontWeight.w500,
             ),
           ),

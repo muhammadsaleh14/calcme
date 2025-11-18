@@ -1,3 +1,5 @@
+// --- File: features\pages\data\models\transaction_object_model.dart ---
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/entities/transaction_object.dart';
 
@@ -27,14 +29,16 @@ class TransactionObjectModel extends TransactionObject {
     );
   }
 
-  // We also need a way to convert our entity TO a map for saving to Firebase
+  // MODIFIED AND ENHANCED toMap METHOD
+  // This converts an entity instance into a map for saving to Firebase.
+  // It's static so it can be called without an instance of TransactionObjectModel.
   static Map<String, dynamic> toMap(TransactionObject transaction) {
     return {
       'expression': transaction.expression,
       'label': transaction.label,
       'result': transaction.result,
       'assignedVariable': transaction.assignedVariable,
-      'createdAt': transaction.createdAt,
+      'createdAt': transaction.createdAt, // Keep original creation time
       'contextSnapshot': transaction.contextSnapshot,
       'operandLabels': transaction.operandLabels,
     };

@@ -19,4 +19,8 @@ abstract class PageRepository {
     required String pageId,
     required TransactionObject transaction,
   });
+   Future<void> updateTransaction({
+    required String pageId,
+    required TransactionObject transaction,
+  });
 }

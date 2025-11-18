@@ -1,7 +1,8 @@
 // --- File: features\pages\presentation\pages\ledger_page.dart ---
 
 import 'package:calcme/app/di/injector.dart';
-import 'package:calcme/features/pages/domain/entities/page.dart';
+import 'package:calcme/features/common/widgets/custom_keyboard.dart';
+import 'package:calcme/features/pages/domain/entities/page.dart' ;
 import 'package:calcme/features/pages/presentation/widgets/breadcrumb_bar.dart';
 import 'package:calcme/features/pages/presentation/widgets/new_transaction_input_card.dart';
 import 'package:calcme/features/pages/presentation/widgets/transaction_card.dart';
@@ -11,34 +12,190 @@ import '../bloc/ledger_page_bloc.dart';
 import '../bloc/ledger_page_event.dart';
 import '../bloc/ledger_page_state.dart';
 
-class LedgerPage extends StatelessWidget {
+class LedgerPage extends StatefulWidget {
   final String pageId;
 
   const LedgerPage({super.key, required this.pageId});
 
   @override
+  State<LedgerPage> createState() => _LedgerPageState();
+}
+
+class _LedgerPageState extends State<LedgerPage> {
+  late final LedgerPageBloc _bloc;
+  final _labelController = TextEditingController();
+  final _labelFocusNode = FocusNode();
+  final _expressionController = TextEditingController();
+  final _expressionFocusNode = FocusNode();
+  final _scrollController = ScrollController(); // Controller for scrolling
+
+  bool _isKeyboardVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bloc = sl<LedgerPageBloc>()..add(LoadPage(widget.pageId));
+
+    _labelFocusNode.addListener(_onFocusChange);
+    _expressionFocusNode.addListener(_onFocusChange);
+
+    _bloc.stream.listen((state) {
+      if (_expressionController.text != state.currentExpression) {
+        _expressionController.text = state.currentExpression;
+      }
+      if (_labelController.text != state.currentLabel) {
+        _labelController.text = state.currentLabel;
+      }
+    });
+  }
+
+  void _onFocusChange() {
+    final hasFocus = _labelFocusNode.hasFocus || _expressionFocusNode.hasFocus;
+    if (hasFocus != _isKeyboardVisible) {
+      setState(() {
+        _isKeyboardVisible = hasFocus;
+        // If the keyboard is appearing, scroll down to make room.
+        if (_isKeyboardVisible) {
+          // Delay ensures the layout has updated before we calculate scroll position.
+          Future.delayed(const Duration(milliseconds: 300), () {
+            if (_scrollController.hasClients) {
+              _scrollController.animateTo(
+                _scrollController.position.maxScrollExtent,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+              );
+            }
+          });
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _labelFocusNode.removeListener(_onFocusChange);
+    _expressionFocusNode.removeListener(_onFocusChange);
+    _labelController.dispose();
+    _labelFocusNode.dispose();
+    _expressionController.dispose();
+    _expressionFocusNode.dispose();
+    _scrollController.dispose();
+    _bloc.close();
+    super.dispose();
+  }
+
+  void _onCharacterAppend(String char) {
+    final activeController = _expressionFocusNode.hasFocus
+        ? _expressionController
+        : _labelController;
+
+    final text = activeController.text;
+    final selection = activeController.selection;
+    final newText = text.replaceRange(selection.start, selection.end, char);
+    activeController.text = newText;
+    activeController.selection = TextSelection.fromPosition(
+      TextPosition(offset: selection.start + char.length),
+    );
+
+    if (_expressionFocusNode.hasFocus) {
+      _bloc.add(ExpressionChanged(activeController.text));
+    } else {
+      _bloc.add(LabelChanged(activeController.text));
+    }
+  }
+
+  void _onDelete() {
+    final activeController = _expressionFocusNode.hasFocus
+        ? _expressionController
+        : _labelController;
+
+    final text = activeController.text;
+    final selection = activeController.selection;
+    if (selection.start == 0 && selection.end == 0) return;
+
+    final newText = selection.isCollapsed
+        ? text.replaceRange(selection.start - 1, selection.start, '')
+        : text.replaceRange(selection.start, selection.end, '');
+    activeController.text = newText;
+    activeController.selection = TextSelection.fromPosition(
+      TextPosition(offset: selection.start - (selection.isCollapsed ? 1 : 0)),
+    );
+
+    if (_expressionFocusNode.hasFocus) {
+      _bloc.add(ExpressionChanged(activeController.text));
+    } else {
+      _bloc.add(LabelChanged(activeController.text));
+    }
+  }
+
+  void _onCalculate() {
+    _bloc.add(CommitTransaction());
+    FocusScope.of(context).unfocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => sl<LedgerPageBloc>()..add(LoadPage(pageId)),
-      child: Scaffold(
-        appBar: AppBar(
-          // The title is now dynamically set to the current page's name
-          title: BlocBuilder<LedgerPageBloc, LedgerPageState>(
-            builder: (context, state) {
-              return Text(state.breadcrumbPath.isNotEmpty
-                  ? state.breadcrumbPath.last.name
-                  : 'Ledger');
-            },
+    return BlocProvider.value(
+      value: _bloc,
+      child: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Scaffold(
+          appBar: AppBar(
+            title: BlocBuilder<LedgerPageBloc, LedgerPageState>(
+              builder: (context, state) {
+                return Text(state.breadcrumbPath.isNotEmpty
+                    ? state.breadcrumbPath.last.name
+                    : 'Ledger');
+              },
+            ),
+          ),
+          // REMOVE the bottomSheet property.
+          body: Column(
+            children: [
+              // The main content area is now flexible.
+              Expanded(
+                child: LedgerView(
+                  scrollController: _scrollController,
+                  labelController: _labelController,
+                  labelFocusNode: _labelFocusNode,
+                  expressionController: _expressionController,
+                  expressionFocusNode: _expressionFocusNode,
+                ),
+              ),
+              // The keyboard is now an AnimatedContainer within the Column.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                height: _isKeyboardVisible ? 280 : 0,
+                child: CustomKeyboard(
+                  onCharacterAppend: _onCharacterAppend,
+                  onDelete: _onDelete,
+                  onCalculate: _onCalculate,
+                ),
+              ),
+            ],
           ),
         ),
-        body: const LedgerView(),
       ),
     );
   }
 }
 
 class LedgerView extends StatelessWidget {
-  const LedgerView({super.key});
+  final ScrollController scrollController;
+  final TextEditingController labelController;
+  final FocusNode labelFocusNode;
+  final TextEditingController expressionController;
+  final FocusNode expressionFocusNode;
+
+  const LedgerView({
+    super.key,
+    required this.scrollController,
+    required this.labelController,
+    required this.labelFocusNode,
+    required this.expressionController,
+    required this.expressionFocusNode,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -49,35 +206,31 @@ class LedgerView extends StatelessWidget {
         }
         if (state.status == LedgerPageStatus.failure) {
           return Center(
-            child: Text('Failed to load page: ${state.errorMessage ?? ''}'),
-          );
+              child: Text('Failed to load page: ${state.errorMessage ?? ''}'));
         }
 
-        // The main view is a scrollable column to accommodate all sections
         return SingleChildScrollView(
+          controller: scrollController,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. The breadcrumb navigation bar at the top
               BreadcrumbBar(path: state.breadcrumbPath),
-
-              // 2. The new "Sub-Topics" section, shown only if children exist
               if (state.childPages.isNotEmpty)
                 _SubTopicsSection(childPages: state.childPages),
-
-              // 3. The list of transactions for the current page
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
                 child: Column(
                   children: [
-                    // Map existing transactions to their card widgets
                     ...state.transactions
                         .map((tx) => TransactionCard(transaction: tx)),
-
-                    // The input card for new transactions is always at the bottom
-                    const NewTransactionInputCard(),
-
-                    // Add some padding at the very bottom for better scrolling
+                    NewTransactionInputCard(
+                      labelController: labelController,
+                      labelFocusNode: labelFocusNode,
+                      expressionController: expressionController,
+                      expressionFocusNode: expressionFocusNode,
+                    ),
+                    // Add padding to the bottom to ensure the last item can
+                    // scroll up and be visible above the keyboard space.
                     const SizedBox(height: 20),
                   ],
                 ),
@@ -90,7 +243,6 @@ class LedgerView extends StatelessWidget {
   }
 }
 
-/// A dedicated helper widget to display the list of sub-topics (child pages).
 class _SubTopicsSection extends StatelessWidget {
   final List<Page> childPages;
 
@@ -113,7 +265,6 @@ class _SubTopicsSection extends StatelessWidget {
                   color: Colors.black54),
             ),
           ),
-          // Create a tappable card for each child page
           ...childPages.map((page) {
             return Card(
               shape: RoundedRectangleBorder(
@@ -125,7 +276,6 @@ class _SubTopicsSection extends StatelessWidget {
                 title: Text(page.name),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () {
-                  // Push a new instance of the LedgerPage for the selected child
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => LedgerPage(pageId: page.id),

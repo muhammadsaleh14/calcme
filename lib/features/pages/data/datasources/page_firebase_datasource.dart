@@ -19,6 +19,10 @@ abstract class PageFirebaseDataSource {
     required String pageId,
     required TransactionObject transaction,
   });
+  Future<void> updateTransaction({
+    required String pageId,
+    required TransactionObject transaction,
+  });
 }
 
 class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
@@ -62,7 +66,7 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
     });
   }
 
-   @override
+  @override
   Future<void> updatePageName(
       {required String pageId, required String newName}) async {
     await firestore.collection('pages').doc(pageId).update({'name': newName});
@@ -76,7 +80,7 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
     await firestore.collection('pages').doc(pageId).delete();
   }
 
-   // This is the crucial cascading delete logic.
+  // This is the crucial cascading delete logic.
   Future<void> _deleteChildrenRecursive(String parentId) async {
     // 1. Find all direct children of the current page.
     final querySnapshot = await firestore
@@ -117,5 +121,18 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
         .doc(pageId)
         .collection('transactions')
         .add(TransactionObjectModel.toMap(transaction));
+  }
+
+  @override
+  Future<void> updateTransaction({
+    required String pageId,
+    required TransactionObject transaction,
+  }) async {
+    await firestore
+        .collection('pages')
+        .doc(pageId)
+        .collection('transactions')
+        .doc(transaction.id) // Use the transaction's own ID to find it
+        .update(TransactionObjectModel.toMap(transaction));
   }
 }
