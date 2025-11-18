@@ -9,6 +9,9 @@ abstract class PageRepository {
   Future<List<Page>> getPagesByParentId(String parentId);
   Future<void> createPage({required String name, String? parentPageId});
 
+  Future<List<String>> getOperandLabelSuggestions();
+  Future<void> addOperandLabelSuggestion(String label);
+
   // ADD THESE TWO METHODS
   Future<void> updatePageName(
       {required String pageId, required String newName});

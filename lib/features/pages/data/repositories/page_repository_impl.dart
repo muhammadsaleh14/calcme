@@ -51,5 +51,12 @@ class PageRepositoryImpl implements PageRepository {
   }) =>
       dataSource.updateTransaction(pageId: pageId, transaction: transaction);
 
+  @override
+  Future<List<String>> getOperandLabelSuggestions() =>
+      dataSource.getOperandLabelSuggestions();
+
+  @override
+  Future<void> addOperandLabelSuggestion(String label) =>
+      dataSource.addOperandLabelSuggestion(label);
 
 }

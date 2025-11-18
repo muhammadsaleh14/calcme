@@ -10,6 +10,7 @@ class TransactionObject extends Equatable {
   final Timestamp createdAt;
   final Map<String, double> contextSnapshot;
   final Map<String, String> operandLabels;
+  
 
   const TransactionObject({
     required this.id,

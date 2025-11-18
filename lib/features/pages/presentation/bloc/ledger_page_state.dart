@@ -20,6 +20,7 @@ class LedgerPageState extends Equatable {
   final Map<String, String> currentOperandLabels;
   final String? faintSuggestionResult;
   final String? errorMessage;
+final List<String> operandLabelSuggestions;
 
   const LedgerPageState({
     this.status = LedgerPageStatus.initial,
@@ -34,6 +35,7 @@ class LedgerPageState extends Equatable {
     this.currentOperandLabels = const {},
     this.faintSuggestionResult,
     this.errorMessage,
+     this.operandLabelSuggestions = const [],
   });
 
   LedgerPageState copyWith({
@@ -50,6 +52,7 @@ class LedgerPageState extends Equatable {
     String? faintSuggestionResult,
     String? errorMessage,
     bool clearFaintSuggestion = false,
+     List<String>? operandLabelSuggestions, 
   }) {
     return LedgerPageState(
       status: status ?? this.status,
@@ -67,6 +70,8 @@ class LedgerPageState extends Equatable {
           ? null
           : faintSuggestionResult ?? this.faintSuggestionResult,
       errorMessage: errorMessage ?? this.errorMessage,
+      operandLabelSuggestions:
+          operandLabelSuggestions ?? this.operandLabelSuggestions,
     );
   }
 
@@ -84,5 +89,6 @@ class LedgerPageState extends Equatable {
         currentOperandLabels,
         faintSuggestionResult,
         errorMessage,
+         operandLabelSuggestions,
       ];
 }

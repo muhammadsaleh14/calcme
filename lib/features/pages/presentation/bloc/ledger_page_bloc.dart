@@ -41,6 +41,13 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         transaction: event.transaction,
       );
 
+       for (final label in event.transaction.operandLabels.values) {
+        // This check is a small optimization to avoid unnecessary writes
+        if (!state.operandLabelSuggestions.contains(label)) {
+          await _pageRepository.addOperandLabelSuggestion(label);
+        }
+      }
+
       // After the update is successful, reload the page to show the changes
       add(LoadPage(state.pageId!));
     } catch (e) {
@@ -57,12 +64,15 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
           _pageRepository.getTransactionsForPage(event.pageId);
       final variablesFuture = _variableRepository.getAllVariables();
       final childPagesFuture = _pageRepository.getPagesByParentId(event.pageId);
+      final suggestionsFuture = _pageRepository.getOperandLabelSuggestions();
 
       final breadcrumbPath = await _buildBreadcrumbPath(event.pageId);
 
       final transactions = await transactionsFuture;
       final variables = await variablesFuture;
       final childPages = await childPagesFuture;
+       final suggestions = await suggestionsFuture; 
+      
 
       emit(state.copyWith(
         status: LedgerPageStatus.success,
@@ -71,6 +81,7 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         availableVariables: variables,
         breadcrumbPath: breadcrumbPath,
         childPages: childPages,
+         operandLabelSuggestions: suggestions,
       ));
     } catch (e) {
       emit(state.copyWith(

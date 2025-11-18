@@ -23,12 +23,36 @@ abstract class PageFirebaseDataSource {
     required String pageId,
     required TransactionObject transaction,
   });
+  Future<List<String>> getOperandLabelSuggestions();
+  Future<void> addOperandLabelSuggestion(String label);
 }
 
 class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
   final FirebaseFirestore firestore;
 
   PageFirebaseDataSourceImpl({required this.firestore});
+
+  // --- IMPLEMENT THE NEW METHODS ---
+  @override
+  Future<List<String>> getOperandLabelSuggestions() async {
+    final docSnapshot =
+        await firestore.collection('suggestions').doc('operandLabels').get();
+    if (docSnapshot.exists) {
+      // The document stores the labels in a field called 'labels' which is an array
+      final data = docSnapshot.data() as Map<String, dynamic>;
+      return List<String>.from(data['labels'] ?? []);
+    }
+    return [];
+  }
+
+  @override
+  Future<void> addOperandLabelSuggestion(String label) async {
+    // Use FieldValue.arrayUnion to add the label to the array only if it's not
+    // already present. This is an atomic and efficient operation.
+    await firestore.collection('suggestions').doc('operandLabels').set({
+      'labels': FieldValue.arrayUnion([label])
+    }, SetOptions(merge: true)); // Use merge to avoid overwriting the doc
+  }
 
   // ... (existing getAllPages is unchanged)
   @override

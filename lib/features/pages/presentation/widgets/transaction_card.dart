@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../domain/entities/transaction_object.dart';
 import '../bloc/ledger_page_bloc.dart';
 import '../bloc/ledger_page_event.dart';
+import 'expression_renderer.dart'; // <-- IMPORT FOR THE NEW WIDGET
 
 class TransactionCard extends StatefulWidget {
   final TransactionObject transaction;
@@ -40,8 +41,6 @@ class _TransactionCardState extends State<TransactionCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // This Expanded widget ensures the label and date take up
-                  // available space, pushing the button to the right.
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +55,6 @@ class _TransactionCardState extends State<TransactionCard> {
                               color: Colors.black87,
                             ),
                           ),
-                        // Add some spacing only if there is a label
                         if (transaction.label != null &&
                             transaction.label!.isNotEmpty)
                           const SizedBox(height: 4),
@@ -68,12 +66,9 @@ class _TransactionCardState extends State<TransactionCard> {
                       ],
                     ),
                   ),
-                  // The new Edit Button
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, color: Colors.grey),
-                    tooltip: 'Edit Label',
-                    // Use a small constraint to make the tap target reasonable
-                    // without adding too much visual padding.
+                    tooltip: 'Edit Main Label',
                     constraints: const BoxConstraints(),
                     padding: EdgeInsets.zero,
                     splashRadius: 20,
@@ -85,20 +80,15 @@ class _TransactionCardState extends State<TransactionCard> {
               ),
               const SizedBox(height: 12),
 
-              // The expression and result row
+              // --- THIS SECTION IS THE PRIMARY CHANGE ---
+              // It now uses the new ExpressionRenderer to build the interactive expression.
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Text(
-                      transaction.expression,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontFamily: 'monospace',
-                        color: Colors.black54,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: ExpressionRenderer(transaction: transaction),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     ' = ${transaction.result}',
                     style: const TextStyle(
@@ -109,8 +99,8 @@ class _TransactionCardState extends State<TransactionCard> {
                   ),
                 ],
               ),
+              // --- END OF CHANGE ---
 
-              // The "Saved as" chip for variables
               if (transaction.assignedVariable != null &&
                   transaction.assignedVariable!.isNotEmpty)
                 Padding(
@@ -128,7 +118,6 @@ class _TransactionCardState extends State<TransactionCard> {
                   ),
                 ),
 
-              // The expandable context snapshot section
               if (_isExpanded && transaction.contextSnapshot.isNotEmpty)
                 _buildContextSnapshot(transaction.contextSnapshot),
             ],
@@ -138,7 +127,6 @@ class _TransactionCardState extends State<TransactionCard> {
     );
   }
 
-  // Helper widget to build the context snapshot view when expanded
   Widget _buildContextSnapshot(Map<String, double> snapshot) {
     return Padding(
       padding: const EdgeInsets.only(top: 16.0),
@@ -173,8 +161,7 @@ class _TransactionCardState extends State<TransactionCard> {
   }
 }
 
-// Helper function to show the dialog for editing a transaction's label.
-// This is placed outside the State class.
+// Helper function to show the dialog for editing the MAIN transaction label.
 void _showEditLabelDialog(BuildContext context, TransactionObject transaction) {
   final controller = TextEditingController(text: transaction.label ?? '');
 
@@ -182,11 +169,11 @@ void _showEditLabelDialog(BuildContext context, TransactionObject transaction) {
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
-        title: const Text('Edit Label'),
+        title: const Text('Edit Main Label'),
         content: TextField(
           controller: controller,
           decoration:
-              const InputDecoration(hintText: 'Add or change the label'),
+              const InputDecoration(hintText: 'Add or change the main label'),
           autofocus: true,
         ),
         actions: [
@@ -196,15 +183,11 @@ void _showEditLabelDialog(BuildContext context, TransactionObject transaction) {
           ),
           TextButton(
             onPressed: () {
-              // Create an updated transaction object using the copyWith method
               final updatedTransaction =
                   transaction.copyWith(label: controller.text.trim());
-
-              // Dispatch the event to the BLoC to handle the update
               context
                   .read<LedgerPageBloc>()
                   .add(UpdateTransaction(transaction: updatedTransaction));
-
               Navigator.of(dialogContext).pop();
             },
             child: const Text('Save'),
