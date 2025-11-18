@@ -1,5 +1,6 @@
 // --- File: features\common\widgets\custom_keyboard.dart ---
 
+import 'package:calcme/features/common/widgets/custom_keyboard_controller.dart';
 import 'package:flutter/material.dart';
 import 'keyboard_button.dart';
 
@@ -16,12 +17,14 @@ class CustomKeyboard extends StatefulWidget {
   final VoidCallback onDelete;
   final VoidCallback onCalculate;
   final KeyboardMode mode;
+  final CustomKeyboardController? controller;
 
   const CustomKeyboard({
     super.key,
     required this.onCharacterAppend,
     required this.onDelete,
     required this.onCalculate,
+    this.controller,
     this.mode = KeyboardMode.calculator,
   });
 
@@ -29,14 +32,24 @@ class CustomKeyboard extends StatefulWidget {
   State<CustomKeyboard> createState() => _CustomKeyboardState();
 }
 
-class _CustomKeyboardState extends State<CustomKeyboard> {
+class _CustomKeyboardState extends State<CustomKeyboard>
+    implements CustomKeyboardStateDelegate {
   bool _isNumericView = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // This is the crucial link. When the keyboard state is created,
+    // it tells the controller, "Hey, I'm the delegate you should talk to."
+    widget.controller?.attach(this);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      alignment: Alignment.center,
       color: kKeyboardBackgroundColor,
-      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 1.0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -44,6 +57,20 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
         ],
       ),
     );
+  }
+
+  @override
+  void showAlphabeticalView() {
+    if (mounted && _isNumericView) {
+      setState(() => _isNumericView = false);
+    }
+  }
+
+  @override
+  void showNumericView() {
+    if (mounted && !_isNumericView) {
+      setState(() => _isNumericView = true);
+    }
   }
 
   Widget _buildNumericPad() {
@@ -190,6 +217,22 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
               flex: 4, // Make it take up more space
               backgroundColor: kUtilityButtonColor,
             ),
+            KeyboardButton(
+                text: '+',
+                onPressed: () => widget.onCharacterAppend('+'),
+                backgroundColor: kOperatorButtonColor),
+            KeyboardButton(
+                text: '-',
+                onPressed: () => widget.onCharacterAppend('-'),
+                backgroundColor: kOperatorButtonColor),
+            KeyboardButton(
+                text: '*',
+                onPressed: () => widget.onCharacterAppend('*'),
+                backgroundColor: kOperatorButtonColor),
+            KeyboardButton(
+                text: '÷',
+                onPressed: () => widget.onCharacterAppend('÷'),
+                backgroundColor: kOperatorButtonColor),
             // A button to switch back to the numeric view.
             // KeyboardButton(
             //   // Change text based on mode. A checkmark could also be an Icon.

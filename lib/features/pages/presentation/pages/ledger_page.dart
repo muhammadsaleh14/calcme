@@ -2,6 +2,7 @@
 
 import 'package:calcme/app/di/injector.dart';
 import 'package:calcme/features/common/widgets/custom_keyboard.dart';
+import 'package:calcme/features/common/widgets/custom_keyboard_controller.dart';
 import 'package:calcme/features/pages/domain/entities/page.dart';
 import 'package:calcme/features/pages/presentation/widgets/autocomplete_suggestion_list.dart';
 import 'package:calcme/features/pages/presentation/widgets/breadcrumb_bar.dart';
@@ -29,6 +30,7 @@ class _LedgerPageState extends State<LedgerPage> {
   final _expressionController = TextEditingController();
   final _expressionFocusNode = FocusNode();
   final _scrollController = ScrollController(); // Controller for scrolling
+  final _keyboardController = CustomKeyboardController();
 
   bool _isKeyboardVisible = false;
 
@@ -52,12 +54,18 @@ class _LedgerPageState extends State<LedgerPage> {
 
   void _onFocusChange() {
     final hasFocus = _labelFocusNode.hasFocus || _expressionFocusNode.hasFocus;
+
+    // Use the controller to set the correct keyboard view
+    if (_labelFocusNode.hasFocus) {
+      _keyboardController.showAlphabeticalView();
+    } else if (_expressionFocusNode.hasFocus) {
+      _keyboardController.showNumericView();
+    }
+
     if (hasFocus != _isKeyboardVisible) {
       setState(() {
         _isKeyboardVisible = hasFocus;
-        // If the keyboard is appearing, scroll down to make room.
         if (_isKeyboardVisible) {
-          // Delay ensures the layout has updated before we calculate scroll position.
           Future.delayed(const Duration(milliseconds: 300), () {
             if (_scrollController.hasClients) {
               _scrollController.animateTo(
@@ -187,6 +195,7 @@ class _LedgerPageState extends State<LedgerPage> {
                       curve: Curves.easeOut,
                       height: _isKeyboardVisible ? 280 : 0,
                       child: CustomKeyboard(
+                        controller: _keyboardController,
                         mode: KeyboardMode.ledger,
                         onCharacterAppend: _onCharacterAppend,
                         onDelete: _onDelete,
