@@ -2,7 +2,8 @@
 
 import 'package:calcme/app/di/injector.dart';
 import 'package:calcme/features/common/widgets/custom_keyboard.dart';
-import 'package:calcme/features/pages/domain/entities/page.dart' ;
+import 'package:calcme/features/pages/domain/entities/page.dart';
+import 'package:calcme/features/pages/presentation/widgets/autocomplete_suggestion_list.dart';
 import 'package:calcme/features/pages/presentation/widgets/breadcrumb_bar.dart';
 import 'package:calcme/features/pages/presentation/widgets/new_transaction_input_card.dart';
 import 'package:calcme/features/pages/presentation/widgets/transaction_card.dart';
@@ -150,29 +151,40 @@ class _LedgerPageState extends State<LedgerPage> {
             ),
           ),
           // REMOVE the bottomSheet property.
-          body: Column(
+          body: Stack(
             children: [
-              // The main content area is now flexible.
-              Expanded(
-                child: LedgerView(
-                  scrollController: _scrollController,
-                  labelController: _labelController,
-                  labelFocusNode: _labelFocusNode,
-                  expressionController: _expressionController,
-                  expressionFocusNode: _expressionFocusNode,
-                ),
+              // This Column contains the main content and the keyboard
+              Column(
+                children: [
+                  Expanded(
+                    child: LedgerView(
+                      scrollController: _scrollController,
+                      labelController: _labelController,
+                      labelFocusNode: _labelFocusNode,
+                      expressionController: _expressionController,
+                      expressionFocusNode: _expressionFocusNode,
+                    ),
+                  ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    height: _isKeyboardVisible ? 280 : 0,
+                    child: CustomKeyboard(
+                      mode: KeyboardMode.ledger,
+                      onCharacterAppend: _onCharacterAppend,
+                      onDelete: _onDelete,
+                      onCalculate: _onCalculate,
+                    ),
+                  ),
+                ],
               ),
-              // The keyboard is now an AnimatedContainer within the Column.
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                height: _isKeyboardVisible ? 280 : 0,
-                child: CustomKeyboard(
-                   mode: KeyboardMode.ledger,
-                  onCharacterAppend: _onCharacterAppend,
-                  onDelete: _onDelete,
-                  onCalculate: _onCalculate,
-                ),
+              // This is the Autocomplete overlay, positioned above the keyboard
+              Positioned(
+                bottom:
+                    _isKeyboardVisible ? 280 : 0, // Position above the keyboard
+                left: 0,
+                right: 0,
+                child: const AutocompleteSuggestionList(),
               ),
             ],
           ),

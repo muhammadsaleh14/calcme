@@ -2,6 +2,7 @@
 
 import 'package:calcme/features/pages/domain/entities/page.dart';
 import 'package:calcme/features/pages/domain/entities/transaction_object.dart';
+import 'package:calcme/features/variables/domain/entities/variable.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:math_expressions/math_expressions.dart' as math;
@@ -24,7 +25,8 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     on<ExpressionChanged>(_onExpressionChanged);
     on<CommitTransaction>(_onCommitTransaction);
     on<LabelChanged>(_onLabelChanged);
-     on<UpdateTransaction>(_onUpdateTransaction);
+    on<UpdateTransaction>(_onUpdateTransaction);
+    on<AutocompleteSuggestionSelected>(_onAutocompleteSuggestionSelected);
     // REMOVED: on<OperandLabelChanged> and on<UpdateTransaction>
   }
 
@@ -77,21 +79,47 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
   }
 
   void _onLabelChanged(LabelChanged event, Emitter<LedgerPageState> emit) {
-    emit(state.copyWith(currentLabel: event.label));
+    // When the user switches to the label field, clear the suggestions.
+    emit(state.copyWith(
+      currentLabel: event.label,
+      autocompleteSuggestions: [],
+    ));
   }
 
   void _onExpressionChanged(
       ExpressionChanged event, Emitter<LedgerPageState> emit) {
     final expression = event.expression;
-    emit(state.copyWith(
-        currentExpression: expression, clearFaintSuggestion: true));
-    if (expression.isEmpty) return;
+    List<Variable> suggestions = [];
 
+    // Find the last word being typed to filter suggestions.
+    final lastWord = expression.split(RegExp(r'[\s\+\-\×\÷\=\(\)]')).last;
+
+    // Only show suggestions if the user is typing a word (not a number).
+    if (lastWord.isNotEmpty && double.tryParse(lastWord) == null) {
+      suggestions = state.availableVariables
+          .where((variable) =>
+              variable.name.toLowerCase().startsWith(lastWord.toLowerCase()) &&
+              variable.name.toLowerCase() != lastWord.toLowerCase())
+          .toList();
+    }
+
+    // Emit the new expression and the filtered suggestions
+    emit(state.copyWith(
+      currentExpression: expression,
+      autocompleteSuggestions: suggestions,
+      clearFaintSuggestion: true,
+    ));
+
+    // If suggestions are showing or the field is empty, don't show faint result.
+    if (expression.isEmpty || suggestions.isNotEmpty) {
+      return;
+    }
+
+    // --- The faint result logic remains the same ---
     try {
       String parsableExpression =
           expression.replaceAll('×', '*').replaceAll('÷', '/');
 
-      // Handle potential assignment for preview
       if (parsableExpression.contains('=')) {
         final parts = parsableExpression.split('=');
         if (parts.length == 2) {
@@ -116,6 +144,26 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     } catch (e) {
       // Do nothing on error during preview
     }
+  }
+
+  void _onAutocompleteSuggestionSelected(
+      AutocompleteSuggestionSelected event, Emitter<LedgerPageState> emit) {
+    final currentExpression = state.currentExpression;
+    if (currentExpression.isEmpty) return;
+
+    // Find the last word being typed.
+    final lastWord =
+        currentExpression.split(RegExp(r'[\s\+\-\×\÷\=\(\)]')).last;
+    if (lastWord.isEmpty) return;
+
+    // Replace the last word with the selected variable and add a space.
+    final startIndex = currentExpression.lastIndexOf(lastWord);
+    final newExpression =
+        '${currentExpression.substring(0, startIndex)}${event.variableName} ';
+
+    // Delegate to the ExpressionChanged event to update the state.
+    // This correctly clears the autocomplete suggestions.
+    add(ExpressionChanged(newExpression));
   }
 
   Future<void> _onCommitTransaction(

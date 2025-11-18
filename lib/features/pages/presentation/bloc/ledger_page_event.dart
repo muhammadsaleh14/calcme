@@ -9,6 +9,16 @@ abstract class LedgerPageEvent extends Equatable {
   List<Object> get props => [];
 }
 
+
+class AutocompleteSuggestionSelected extends LedgerPageEvent {
+  final String variableName;
+
+  const AutocompleteSuggestionSelected(this.variableName);
+
+  @override
+  List<Object> get props => [variableName];
+}
+
 class LoadPage extends LedgerPageEvent {
   final String pageId;
   const LoadPage(this.pageId);

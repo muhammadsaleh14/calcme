@@ -1,4 +1,4 @@
-// --- File: features\pages\presentation\bloc\ledger_page_state.dart ---
+// --- File: features/pages/presentation/bloc/ledger_page_state.dart ---
 
 import 'package:equatable/equatable.dart';
 import '../../../variables/domain/entities/variable.dart';
@@ -12,11 +12,11 @@ class LedgerPageState extends Equatable {
   final String? pageId;
   final List<TransactionObject> transactions;
   final List<Variable> availableVariables;
+  final List<Variable> autocompleteSuggestions; // <-- ADD THIS
   final List<Page> breadcrumbPath;
   final List<Page> childPages;
   final String currentExpression;
   final String currentLabel;
-  // THIS IS THE NEW PROPERTY FOR MANAGING LABELS IN REAL-TIME
   final Map<String, String> currentOperandLabels;
   final String? faintSuggestionResult;
   final String? errorMessage;
@@ -26,11 +26,11 @@ class LedgerPageState extends Equatable {
     this.pageId,
     this.transactions = const [],
     this.availableVariables = const [],
+    this.autocompleteSuggestions = const [], // <-- INITIALIZE
     this.breadcrumbPath = const [],
     this.childPages = const [],
     this.currentExpression = '',
     this.currentLabel = '',
-    // INITIALIZE IT
     this.currentOperandLabels = const {},
     this.faintSuggestionResult,
     this.errorMessage,
@@ -41,11 +41,11 @@ class LedgerPageState extends Equatable {
     String? pageId,
     List<TransactionObject>? transactions,
     List<Variable>? availableVariables,
+    List<Variable>? autocompleteSuggestions, // <-- ADD TO COPYWITH
     List<Page>? breadcrumbPath,
     List<Page>? childPages,
     String? currentExpression,
     String? currentLabel,
-    // ADD TO COPYWITH
     Map<String, String>? currentOperandLabels,
     String? faintSuggestionResult,
     String? errorMessage,
@@ -56,11 +56,12 @@ class LedgerPageState extends Equatable {
       pageId: pageId ?? this.pageId,
       transactions: transactions ?? this.transactions,
       availableVariables: availableVariables ?? this.availableVariables,
+      autocompleteSuggestions:
+          autocompleteSuggestions ?? this.autocompleteSuggestions, // <-- ADD
       breadcrumbPath: breadcrumbPath ?? this.breadcrumbPath,
       childPages: childPages ?? this.childPages,
       currentExpression: currentExpression ?? this.currentExpression,
       currentLabel: currentLabel ?? this.currentLabel,
-      // ADD TO COPYWITH
       currentOperandLabels: currentOperandLabels ?? this.currentOperandLabels,
       faintSuggestionResult: clearFaintSuggestion
           ? null
@@ -75,11 +76,11 @@ class LedgerPageState extends Equatable {
         pageId,
         transactions,
         availableVariables,
+        autocompleteSuggestions, // <-- ADD TO PROPS
         breadcrumbPath,
         childPages,
         currentExpression,
         currentLabel,
-        // ADD TO PROPS
         currentOperandLabels,
         faintSuggestionResult,
         errorMessage,
