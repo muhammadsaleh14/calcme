@@ -168,6 +168,7 @@ class _LedgerPageState extends State<LedgerPage> {
                 curve: Curves.easeOut,
                 height: _isKeyboardVisible ? 280 : 0,
                 child: CustomKeyboard(
+                   mode: KeyboardMode.ledger,
                   onCharacterAppend: _onCharacterAppend,
                   onDelete: _onDelete,
                   onCalculate: _onCalculate,

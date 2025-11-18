@@ -3,16 +3,26 @@
 import 'package:flutter/material.dart';
 import 'keyboard_button.dart';
 
+enum KeyboardMode {
+  /// Standard calculator behavior where '=' triggers a calculation.
+  calculator,
+
+  /// Ledger behavior where '=' is a character for assignments.
+  ledger,
+}
+
 class CustomKeyboard extends StatefulWidget {
   final ValueSetter<String> onCharacterAppend;
   final VoidCallback onDelete;
   final VoidCallback onCalculate;
+  final KeyboardMode mode;
 
   const CustomKeyboard({
     super.key,
     required this.onCharacterAppend,
     required this.onDelete,
     required this.onCalculate,
+    this.mode = KeyboardMode.calculator,
   });
 
   @override
@@ -109,7 +119,9 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
                 text: '0', onPressed: () => widget.onCharacterAppend('0')),
             KeyboardButton(
                 text: '=',
-                onPressed: widget.onCalculate,
+                onPressed: widget.mode == KeyboardMode.calculator
+                    ? widget.onCalculate
+                    : () => widget.onCharacterAppend('='),
                 backgroundColor: kOperatorButtonColor),
             KeyboardButton(
                 text: '+',
@@ -179,16 +191,29 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
               backgroundColor: kUtilityButtonColor,
             ),
             // A button to switch back to the numeric view.
-            KeyboardButton(
-              text: 'done',
-              onPressed: () => setState(() => _isNumericView = true),
-              flex: 2,
-              backgroundColor: kUtilityButtonColor,
-            ),
+            // KeyboardButton(
+            //   // Change text based on mode. A checkmark could also be an Icon.
+            //   text: widget.mode == KeyboardMode.ledger ? 'Save' : 'Done',
+            //   onPressed: () {
+            //     if (widget.mode == KeyboardMode.ledger) {
+            //       // In ledger mode, this button saves the transaction.
+            //       widget.onCalculate();
+            //     } else {
+            //       // In other modes, it just hides the alpha keyboard.
+            //       setState(() => _isNumericView = true);
+            //     }
+            //   },
+            //   flex: 2,
+            //   backgroundColor: widget.mode == KeyboardMode.ledger
+            //       ? kOperatorButtonColor // Make it stand out like an action button
+            //       : kUtilityButtonColor,
+            // ),
             // The equals/calculate button is still available.
             KeyboardButton(
               text: '=',
-              onPressed: widget.onCalculate,
+              onPressed: widget.mode == KeyboardMode.calculator
+                  ? widget.onCalculate
+                  : () => widget.onCharacterAppend('='),
               flex: 1,
               backgroundColor: kOperatorButtonColor,
             ),

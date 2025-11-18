@@ -102,6 +102,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
             SizedBox(
               height: 267, // Same fixed height as the Ledger keyboard
               child: CustomKeyboard(
+                mode: KeyboardMode.calculator,
                 onCharacterAppend: (char) => bloc.add(AppendToExpression(char)),
                 onDelete: () => bloc.add(DeleteLastCharacter()),
                 onCalculate: () => bloc.add(CalculateExpression()),
