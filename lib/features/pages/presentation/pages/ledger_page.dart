@@ -136,57 +136,76 @@ class _LedgerPageState extends State<LedgerPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: _bloc,
-      child: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: Scaffold(
-          appBar: AppBar(
-            title: BlocBuilder<LedgerPageBloc, LedgerPageState>(
-              builder: (context, state) {
-                return Text(state.breadcrumbPath.isNotEmpty
-                    ? state.breadcrumbPath.last.name
-                    : 'Ledger');
-              },
+    return PopScope(
+      // This part remains the same: the pop is only allowed if the keyboard is not visible.
+      canPop: !_isKeyboardVisible,
+
+      // --- THIS IS THE UPDATED, NON-DEPRECATED CALLBACK ---
+      // We now use onPopInvokedWithResult and simply ignore the second parameter.
+      onPopInvokedWithResult: (bool didPop, dynamic _) {
+        // The logic inside the callback remains identical.
+        // If the pop was successful (meaning the keyboard was already hidden),
+        // we don't need to do anything.
+        if (didPop) {
+          return;
+        }
+
+        // If the pop was prevented, our custom action is to hide the keyboard.
+        FocusScope.of(context).unfocus();
+      },
+      child: BlocProvider.value(
+        value: _bloc,
+        child: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Scaffold(
+            appBar: AppBar(
+              title: BlocBuilder<LedgerPageBloc, LedgerPageState>(
+                builder: (context, state) {
+                  return Text(state.breadcrumbPath.isNotEmpty
+                      ? state.breadcrumbPath.last.name
+                      : 'Ledger');
+                },
+              ),
             ),
-          ),
-          // REMOVE the bottomSheet property.
-          body: Stack(
-            children: [
-              // This Column contains the main content and the keyboard
-              Column(
-                children: [
-                  Expanded(
-                    child: LedgerView(
-                      scrollController: _scrollController,
-                      labelController: _labelController,
-                      labelFocusNode: _labelFocusNode,
-                      expressionController: _expressionController,
-                      expressionFocusNode: _expressionFocusNode,
+            // REMOVE the bottomSheet property.
+            body: Stack(
+              children: [
+                // This Column contains the main content and the keyboard
+                Column(
+                  children: [
+                    Expanded(
+                      child: LedgerView(
+                        scrollController: _scrollController,
+                        labelController: _labelController,
+                        labelFocusNode: _labelFocusNode,
+                        expressionController: _expressionController,
+                        expressionFocusNode: _expressionFocusNode,
+                      ),
                     ),
-                  ),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                    height: _isKeyboardVisible ? 280 : 0,
-                    child: CustomKeyboard(
-                      mode: KeyboardMode.ledger,
-                      onCharacterAppend: _onCharacterAppend,
-                      onDelete: _onDelete,
-                      onCalculate: _onCalculate,
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      height: _isKeyboardVisible ? 280 : 0,
+                      child: CustomKeyboard(
+                        mode: KeyboardMode.ledger,
+                        onCharacterAppend: _onCharacterAppend,
+                        onDelete: _onDelete,
+                        onCalculate: _onCalculate,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              // This is the Autocomplete overlay, positioned above the keyboard
-              Positioned(
-                bottom:
-                    _isKeyboardVisible ? 280 : 0, // Position above the keyboard
-                left: 0,
-                right: 0,
-                child: const AutocompleteSuggestionList(),
-              ),
-            ],
+                  ],
+                ),
+                // This is the Autocomplete overlay, positioned above the keyboard
+                Positioned(
+                  bottom: _isKeyboardVisible
+                      ? 280
+                      : 0, // Position above the keyboard
+                  left: 0,
+                  right: 0,
+                  child: const AutocompleteSuggestionList(),
+                ),
+              ],
+            ),
           ),
         ),
       ),
