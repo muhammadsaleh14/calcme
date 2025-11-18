@@ -22,6 +22,28 @@ class TransactionObject extends Equatable {
     required this.operandLabels,
   });
 
+  TransactionObject copyWith({
+    String? id,
+    String? expression,
+    String? label,
+    double? result,
+    String? assignedVariable,
+    Timestamp? createdAt,
+    Map<String, double>? contextSnapshot,
+    Map<String, String>? operandLabels,
+  }) {
+    return TransactionObject(
+      id: id ?? this.id,
+      expression: expression ?? this.expression,
+      label: label ?? this.label,
+      result: result ?? this.result,
+      assignedVariable: assignedVariable ?? this.assignedVariable,
+      createdAt: createdAt ?? this.createdAt,
+      contextSnapshot: contextSnapshot ?? this.contextSnapshot,
+      operandLabels: operandLabels ?? this.operandLabels,
+    );
+  }
+
   @override
   List<Object?> get props => [
         id,

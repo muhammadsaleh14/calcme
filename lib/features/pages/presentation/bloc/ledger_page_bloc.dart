@@ -24,7 +24,27 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     on<ExpressionChanged>(_onExpressionChanged);
     on<CommitTransaction>(_onCommitTransaction);
     on<LabelChanged>(_onLabelChanged);
+     on<UpdateTransaction>(_onUpdateTransaction);
     // REMOVED: on<OperandLabelChanged> and on<UpdateTransaction>
+  }
+
+  Future<void> _onUpdateTransaction(
+      UpdateTransaction event, Emitter<LedgerPageState> emit) async {
+    if (state.pageId == null) return;
+
+    try {
+      // Call the repository to update the data in Firebase
+      await _pageRepository.updateTransaction(
+        pageId: state.pageId!,
+        transaction: event.transaction,
+      );
+
+      // After the update is successful, reload the page to show the changes
+      add(LoadPage(state.pageId!));
+    } catch (e) {
+      // Optionally, you could emit a state with an error message
+      print("Error updating transaction: $e");
+    }
   }
 
   Future<void> _onLoadPage(
