@@ -28,3 +28,12 @@ class DeletePage extends NotebookEvent {
 
   const DeletePage({required this.pageId});
 }
+
+class TogglePageExpansion extends NotebookEvent {
+  final String pageId;
+
+  const TogglePageExpansion(this.pageId);
+
+  @override
+  List<Object?> get props => [pageId];
+}

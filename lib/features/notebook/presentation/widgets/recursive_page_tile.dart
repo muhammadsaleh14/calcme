@@ -1,6 +1,9 @@
 // --- File: features/notebook/presentation/widgets/recursive_page_tile.dart ---
 
+import 'package:calcme/features/notebook/presentation/bloc/notebook_bloc.dart';
+import 'package:calcme/features/notebook/presentation/bloc/notebook_event.dart';
 import 'package:flutter/material.dart' hide Page;
+import 'package:flutter_bloc/flutter_bloc.dart'; // <-- IMPORT BLOC
 import '../../../pages/domain/entities/page.dart';
 import '../../../pages/presentation/pages/ledger_page.dart';
 import '../pages/notebook_page_helpers.dart';
@@ -21,10 +24,10 @@ class RecursivePageTile extends StatefulWidget {
   State<RecursivePageTile> createState() => _RecursivePageTileState();
 }
 
-// Add 'SingleTickerProviderStateMixin' for animations
 class _RecursivePageTileState extends State<RecursivePageTile>
     with SingleTickerProviderStateMixin {
-  bool _isExpanded = false;
+  // --- REMOVE local state management for expansion ---
+  // bool _isExpanded = false;
   late AnimationController _controller;
   late Animation<double> _animation;
 
@@ -47,16 +50,8 @@ class _RecursivePageTileState extends State<RecursivePageTile>
     super.dispose();
   }
 
-  void _toggleExpanded() {
-    setState(() {
-      _isExpanded = !_isExpanded;
-      if (_isExpanded) {
-        _controller.forward();
-      } else {
-        _controller.reverse();
-      }
-    });
-  }
+  // --- REMOVE the old toggle method ---
+  // void _toggleExpanded() { ... }
 
   @override
   Widget build(BuildContext context) {
@@ -64,28 +59,37 @@ class _RecursivePageTileState extends State<RecursivePageTile>
     final hasChildren = children.isNotEmpty;
     final indentSize = widget.depth * 24.0;
 
+    // --- NEW LOGIC: Read the expansion state directly from the BLoC ---
+    final isExpanded = context
+        .watch<NotebookBloc>()
+        .state
+        .expandedPageIds
+        .contains(widget.page.id);
+
+    // --- NEW LOGIC: Trigger animation based on the state from the BLoC ---
+    if (isExpanded) {
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+
     return Padding(
-      // Add horizontal padding for the entire widget group
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // This Row creates the visual indentation line effect
           Row(
             children: [
-              // The indentation space
               SizedBox(width: indentSize),
-              // The vertical line for nested items
               if (widget.depth > 0)
                 Container(
-                  height: 56, // Standard list tile height
+                  height: 56,
                   width: 24,
                   alignment: Alignment.center,
                   child: const VerticalDivider(
                     thickness: 1.5,
                   ),
                 ),
-              // The main content card, expanded to fill remaining space
               Expanded(
                 child: Card(
                   margin: const EdgeInsets.symmetric(vertical: 4.0),
@@ -102,19 +106,18 @@ class _RecursivePageTileState extends State<RecursivePageTile>
                       );
                     },
                     child: ListTile(
+                      // Use the new `isExpanded` variable
                       leading: Icon(
-                        _isExpanded
+                        isExpanded
                             ? Icons.folder_open_outlined
                             : Icons.folder_outlined,
                         color: Colors.blue,
                       ),
                       title: Text(widget.page.name,
                           style: const TextStyle(fontWeight: FontWeight.w500)),
-                      // The trailing section now holds our action buttons
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Show a badge with the sub-topic count
                           if (hasChildren)
                             Chip(
                               label: Text(children.length.toString()),
@@ -122,7 +125,6 @@ class _RecursivePageTileState extends State<RecursivePageTile>
                               visualDensity: VisualDensity.compact,
                               backgroundColor: Colors.blue.shade50,
                             ),
-                          // The expand/collapse button
                           if (hasChildren)
                             IconButton(
                               icon: RotationTransition(
@@ -130,9 +132,13 @@ class _RecursivePageTileState extends State<RecursivePageTile>
                                     .animate(_controller),
                                 child: const Icon(Icons.chevron_right),
                               ),
-                              onPressed: _toggleExpanded,
+                              // --- UPDATE onPressed to dispatch the BLoC event ---
+                              onPressed: () {
+                                context.read<NotebookBloc>().add(
+                                      TogglePageExpansion(widget.page.id),
+                                    );
+                              },
                             ),
-                          // The "more actions" button
                           IconButton(
                             icon: const Icon(Icons.more_vert),
                             onPressed: () =>
@@ -146,8 +152,6 @@ class _RecursivePageTileState extends State<RecursivePageTile>
               ),
             ],
           ),
-
-          // The animated, recursive part of the widget
           if (hasChildren)
             SizeTransition(
               sizeFactor: _animation,

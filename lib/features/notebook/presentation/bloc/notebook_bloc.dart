@@ -17,11 +17,30 @@ class NotebookBloc extends Bloc<NotebookEvent, NotebookState> {
     on<CreatePage>(_onCreatePage);
     on<UpdatePageName>(_onUpdatePageName);
     on<DeletePage>(_onDeletePage);
+    // --- REGISTER THE NEW EVENT HANDLER ---
+    on<TogglePageExpansion>(_onTogglePageExpansion);
+  }
+
+  // --- ADD THIS NEW HANDLER METHOD ---
+  void _onTogglePageExpansion(
+      TogglePageExpansion event, Emitter<NotebookState> emit) {
+    // Create a mutable copy of the current set of expanded IDs.
+    final newSet = Set<String>.from(state.expandedPageIds);
+    if (newSet.contains(event.pageId)) {
+      // If it's already there, remove it (collapse).
+      newSet.remove(event.pageId);
+    } else {
+      // Otherwise, add it (expand).
+      newSet.add(event.pageId);
+    }
+    // Emit a new state with the updated set.
+    emit(state.copyWith(expandedPageIds: newSet));
   }
 
   // --- THIS HANDLER IS COMPLETELY REWRITTEN ---
   Future<void> _onLoadHierarchy(
       LoadHierarchy event, Emitter<NotebookState> emit) async {
+    // ... existing _onLoadHierarchy logic remains unchanged ...
     emit(state.copyWith(status: NotebookStatus.loading));
     try {
       // 1. Fetch the flat list of all pages
@@ -66,6 +85,7 @@ class NotebookBloc extends Bloc<NotebookEvent, NotebookState> {
 
   Future<void> _onCreatePage(
       CreatePage event, Emitter<NotebookState> emit) async {
+    // ... existing _onCreatePage logic remains unchanged ...
     try {
       await _pageRepository.createPage(
           name: event.name, parentPageId: event.parentPageId);
@@ -78,6 +98,7 @@ class NotebookBloc extends Bloc<NotebookEvent, NotebookState> {
 
   Future<void> _onUpdatePageName(
       UpdatePageName event, Emitter<NotebookState> emit) async {
+    // ... existing _onUpdatePageName logic remains unchanged ...
     try {
       await _pageRepository.updatePageName(
           pageId: event.pageId, newName: event.newName);
@@ -89,6 +110,7 @@ class NotebookBloc extends Bloc<NotebookEvent, NotebookState> {
 
   Future<void> _onDeletePage(
       DeletePage event, Emitter<NotebookState> emit) async {
+    // ... existing _onDeletePage logic remains unchanged ...
     try {
       await _pageRepository.deletePage(pageId: event.pageId);
       add(LoadHierarchy()); // Refresh the view
