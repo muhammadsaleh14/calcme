@@ -10,6 +10,7 @@ import 'package:calcme/features/pages/presentation/widgets/breadcrumb_bar.dart';
 import 'package:calcme/features/pages/presentation/widgets/new_transaction_input_card.dart';
 import 'package:calcme/features/pages/presentation/widgets/transaction_card.dart';
 import 'package:flutter/material.dart' hide Page;
+import 'package:flutter/services.dart'; // Required for SystemChannels
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/ledger_page_bloc.dart';
 import '../bloc/ledger_page_event.dart';
@@ -30,7 +31,7 @@ class _LedgerPageState extends State<LedgerPage> {
   final _labelFocusNode = FocusNode();
   final _expressionController = TextEditingController();
   final _expressionFocusNode = FocusNode();
-  final _scrollController = ScrollController(); // Controller for scrolling
+  final _scrollController = ScrollController();
   final _keyboardController = CustomKeyboardController();
 
   bool _isKeyboardVisible = false;
@@ -46,9 +47,16 @@ class _LedgerPageState extends State<LedgerPage> {
     _bloc.stream.listen((state) {
       if (_expressionController.text != state.currentExpression) {
         _expressionController.text = state.currentExpression;
+        // Move cursor to the end when the state is cleared or updated externally
+        _expressionController.selection = TextSelection.fromPosition(
+          TextPosition(offset: _expressionController.text.length),
+        );
       }
       if (_labelController.text != state.currentLabel) {
         _labelController.text = state.currentLabel;
+        _labelController.selection = TextSelection.fromPosition(
+          TextPosition(offset: _labelController.text.length),
+        );
       }
     });
   }
@@ -56,7 +64,12 @@ class _LedgerPageState extends State<LedgerPage> {
   void _onFocusChange() {
     final hasFocus = _labelFocusNode.hasFocus || _expressionFocusNode.hasFocus;
 
-    // Use the controller to set the correct keyboard view
+    // This is the key to preventing the system keyboard.
+    if (hasFocus) {
+      SystemChannels.textInput.invokeMethod('TextInput.hide');
+    }
+
+    // Use the controller to set the correct custom keyboard view
     if (_labelFocusNode.hasFocus) {
       _keyboardController.showAlphabeticalView();
     } else if (_expressionFocusNode.hasFocus) {
@@ -67,6 +80,7 @@ class _LedgerPageState extends State<LedgerPage> {
       setState(() {
         _isKeyboardVisible = hasFocus;
         if (_isKeyboardVisible) {
+          // Scroll to the bottom when the keyboard appears
           Future.delayed(const Duration(milliseconds: 300), () {
             if (_scrollController.hasClients) {
               _scrollController.animateTo(
@@ -107,6 +121,7 @@ class _LedgerPageState extends State<LedgerPage> {
       TextPosition(offset: selection.start + char.length),
     );
 
+    // Notify the BLoC of the change
     if (_expressionFocusNode.hasFocus) {
       _bloc.add(ExpressionChanged(activeController.text));
     } else {
@@ -123,14 +138,19 @@ class _LedgerPageState extends State<LedgerPage> {
     final selection = activeController.selection;
     if (selection.start == 0 && selection.end == 0) return;
 
+    final newPosition =
+        selection.isCollapsed ? selection.start - 1 : selection.start;
+
     final newText = selection.isCollapsed
         ? text.replaceRange(selection.start - 1, selection.start, '')
         : text.replaceRange(selection.start, selection.end, '');
+
     activeController.text = newText;
     activeController.selection = TextSelection.fromPosition(
-      TextPosition(offset: selection.start - (selection.isCollapsed ? 1 : 0)),
+      TextPosition(offset: newPosition >= 0 ? newPosition : 0),
     );
 
+    // Notify the BLoC of the change
     if (_expressionFocusNode.hasFocus) {
       _bloc.add(ExpressionChanged(activeController.text));
     } else {
@@ -139,27 +159,21 @@ class _LedgerPageState extends State<LedgerPage> {
   }
 
   void _onCalculate() {
-    _bloc.add(CommitTransaction());
+    // Hide the keyboard first for a smoother UI transition
     FocusScope.of(context).unfocus();
+    _bloc.add(CommitTransaction());
   }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      // This part remains the same: the pop is only allowed if the keyboard is not visible.
       canPop: !_isKeyboardVisible,
-
-      // --- THIS IS THE UPDATED, NON-DEPRECATED CALLBACK ---
-      // We now use onPopInvokedWithResult and simply ignore the second parameter.
       onPopInvokedWithResult: (bool didPop, dynamic _) {
-        // The logic inside the callback remains identical.
-        // If the pop was successful (meaning the keyboard was already hidden),
-        // we don't need to do anything.
         if (didPop) {
           return;
         }
-
-        // If the pop was prevented, our custom action is to hide the keyboard.
+        // If the pop was prevented, it means our custom keyboard was visible,
+        // so the user's back-press action should hide it.
         FocusScope.of(context).unfocus();
       },
       child: BlocProvider.value(
@@ -176,10 +190,8 @@ class _LedgerPageState extends State<LedgerPage> {
                 },
               ),
             ),
-            // REMOVE the bottomSheet property.
             body: Stack(
               children: [
-                // This Column contains the main content and the keyboard
                 Column(
                   children: [
                     Expanded(
@@ -205,7 +217,6 @@ class _LedgerPageState extends State<LedgerPage> {
                     ),
                   ],
                 ),
-                // This is the Autocomplete overlay, positioned above the keyboard
                 Positioned(
                   bottom: _isKeyboardVisible
                       ? 280
@@ -274,8 +285,6 @@ class LedgerView extends StatelessWidget {
                       expressionController: expressionController,
                       expressionFocusNode: expressionFocusNode,
                     ),
-                    // Add padding to the bottom to ensure the last item can
-                    // scroll up and be visible above the keyboard space.
                     const SizedBox(height: 20),
                   ],
                 ),
@@ -318,7 +327,7 @@ class _SubTopicsSection extends StatelessWidget {
             return RecursivePageTile(
               page: page,
               childrenMap: childrenMap,
-              depth: 0, // Start at depth 0 for the card-based style
+              depth: 0,
             );
           }),
           const Divider(height: 24, thickness: 1),

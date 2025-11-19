@@ -33,8 +33,13 @@ class NewTransactionInputCard extends StatelessWidget {
             TextField(
               controller: labelController,
               focusNode: labelFocusNode,
+              // --- CHANGE 1: Set readOnly to true to hide the system keyboard ---
               readOnly: true,
+              // --- ADD 1: But explicitly show the cursor for a good UX ---
               showCursor: true,
+              onChanged: (value) {
+                context.read<LedgerPageBloc>().add(LabelChanged(value));
+              },
               decoration: const InputDecoration(
                 hintText: 'Add a label (optional)',
                 border: InputBorder.none,
@@ -48,8 +53,13 @@ class NewTransactionInputCard extends StatelessWidget {
             TextField(
               controller: expressionController,
               focusNode: expressionFocusNode,
+              // --- CHANGE 2: Set readOnly to true to hide the system keyboard ---
               readOnly: true,
+              // --- ADD 2: But explicitly show the cursor for a good UX ---
               showCursor: true,
+              onChanged: (value) {
+                context.read<LedgerPageBloc>().add(ExpressionChanged(value));
+              },
               decoration: InputDecoration(
                 hintText: 'e.g., rent or income - 50',
                 border: InputBorder.none,
@@ -67,6 +77,8 @@ class NewTransactionInputCard extends StatelessWidget {
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.save),
                 onPressed: () {
+                  // Unfocus to hide the custom keyboard after saving
+                  FocusScope.of(context).unfocus();
                   context.read<LedgerPageBloc>().add(CommitTransaction());
                 },
                 label: const Text('Save Transaction'),
