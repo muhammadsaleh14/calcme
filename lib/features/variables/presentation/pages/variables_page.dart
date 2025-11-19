@@ -98,9 +98,20 @@ void _showAddVariableDialog(BuildContext context) {
               TextFormField(
                 controller: nameController,
                 decoration: const InputDecoration(
-                    hintText: 'Variable Name (e.g., tax)'),
-                validator: (value) =>
-                    value!.isEmpty ? 'Name cannot be empty' : null,
+                    hintText: 'Variable Name (e.g., tax_rate)'),
+                // --- THIS IS THE IMPLEMENTED VALIDATION LOGIC ---
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Name cannot be empty';
+                  }
+                  // Regex: Must start with a letter or underscore,
+                  // and can only contain letters, numbers, or underscores.
+                  final validNameRegex = RegExp(r'^[a-zA-Z_][a-zA-Z0-9_]*$');
+                  if (!validNameRegex.hasMatch(value)) {
+                    return 'Invalid format. Use letters, numbers, or _.';
+                  }
+                  return null; // Return null if the input is valid
+                },
               ),
               TextFormField(
                 controller: valueController,
@@ -127,6 +138,8 @@ void _showAddVariableDialog(BuildContext context) {
           ),
           TextButton(
             onPressed: () {
+              // The validate() method now triggers our new regex check.
+              // If it fails, the code inside the 'if' block won't run.
               if (formKey.currentState!.validate()) {
                 context.read<VariablesBloc>().add(AddVariable(
                       name: nameController.text.trim(),

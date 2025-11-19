@@ -61,3 +61,12 @@ class UpdateTransaction extends LedgerPageEvent {
   @override
   List<Object> get props => [transaction];
 }
+
+class ToggleSubTopicExpansion extends LedgerPageEvent {
+  final String pageId;
+
+  const ToggleSubTopicExpansion(this.pageId);
+
+  @override
+  List<Object> get props => [pageId];
+}

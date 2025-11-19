@@ -23,7 +23,7 @@ class NotebookPage extends StatelessWidget {
         appBar: AppBar(
           title: const Text('My Notebook'),
           actions: [
-             IconButton(
+            IconButton(
               icon: const Icon(Icons.history_outlined),
               tooltip: 'All Transactions',
               onPressed: () {
@@ -63,6 +63,7 @@ class NotebookView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // --- Use BlocBuilder to get access to both state and context ---
     return BlocBuilder<NotebookBloc, NotebookState>(
       builder: (context, state) {
         if (state.status == NotebookStatus.loading) {
@@ -72,17 +73,19 @@ class NotebookView extends StatelessWidget {
           return const Center(child: Text('No topics yet. Create one!'));
         }
 
-        // The ListView is now clean, just responsible for building the first level.
         return ListView.builder(
           itemCount: state.topLevelPages.length,
           itemBuilder: (context, index) {
             final page = state.topLevelPages[index];
-            // Use the recursive widget for each top-level page.
-            // It will handle rendering all of its own children.
             return RecursivePageTile(
               page: page,
               childrenMap: state.childrenMap,
-              depth: 0, // Start at the top level
+              depth: 0,
+              // --- UPDATE: Provide the state and callback from NotebookBloc ---
+              expandedPageIds: state.expandedPageIds,
+              onToggleExpansion: (pageId) {
+                context.read<NotebookBloc>().add(TogglePageExpansion(pageId));
+              },
             );
           },
         );
@@ -90,6 +93,3 @@ class NotebookView extends StatelessWidget {
     );
   }
 }
-
-// The old helper function `_showCreatePageDialog` has been removed from this file.
-// Its logic is now handled by the functions inside `notebook_page_helpers.dart`.

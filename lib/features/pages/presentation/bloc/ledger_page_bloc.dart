@@ -1,5 +1,6 @@
 // --- File: features\pages\presentation\bloc\ledger_page_bloc.dart ---
 
+import 'package:calcme/features/common/utils/validators.dart';
 import 'package:calcme/features/pages/domain/entities/page.dart';
 import 'package:calcme/features/pages/domain/entities/transaction_object.dart';
 import 'package:calcme/features/variables/domain/entities/variable.dart';
@@ -27,7 +28,20 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     on<LabelChanged>(_onLabelChanged);
     on<UpdateTransaction>(_onUpdateTransaction);
     on<AutocompleteSuggestionSelected>(_onAutocompleteSuggestionSelected);
+    on<ToggleSubTopicExpansion>(_onToggleSubTopicExpansion);
     // REMOVED: on<OperandLabelChanged> and on<UpdateTransaction>
+  }
+
+
+void _onToggleSubTopicExpansion(
+      ToggleSubTopicExpansion event, Emitter<LedgerPageState> emit) {
+    final newSet = Set<String>.from(state.expandedSubTopicIds);
+    if (newSet.contains(event.pageId)) {
+      newSet.remove(event.pageId);
+    } else {
+      newSet.add(event.pageId);
+    }
+    emit(state.copyWith(expandedSubTopicIds: newSet));
   }
 
   Future<void> _onUpdateTransaction(
@@ -41,7 +55,7 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         transaction: event.transaction,
       );
 
-       for (final label in event.transaction.operandLabels.values) {
+      for (final label in event.transaction.operandLabels.values) {
         // This check is a small optimization to avoid unnecessary writes
         if (!state.operandLabelSuggestions.contains(label)) {
           await _pageRepository.addOperandLabelSuggestion(label);
@@ -72,10 +86,10 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
       final transactions = await transactionsFuture;
       final variables = await variablesFuture;
       final childPages = await childPagesFuture;
-      final suggestions = await suggestionsFuture; 
-      final allPages = await allPagesFuture; 
-      
-        final Map<String, List<Page>> childrenMap = {};
+      final suggestions = await suggestionsFuture;
+      final allPages = await allPagesFuture;
+
+      final Map<String, List<Page>> childrenMap = {};
       for (final page in allPages) {
         if (page.parentPageId != null) {
           if (!childrenMap.containsKey(page.parentPageId)) {
@@ -96,7 +110,7 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         availableVariables: variables,
         breadcrumbPath: breadcrumbPath,
         childPages: childPages,
-        childrenMap: childrenMap, 
+        childrenMap: childrenMap,
         operandLabelSuggestions: suggestions,
       ));
     } catch (e) {
@@ -110,6 +124,7 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     emit(state.copyWith(
       currentLabel: event.label,
       autocompleteSuggestions: [],
+      clearError: true,
     ));
   }
 
@@ -135,6 +150,7 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
       currentExpression: expression,
       autocompleteSuggestions: suggestions,
       clearFaintSuggestion: true,
+      clearError: true,
     ));
 
     // If suggestions are showing or the field is empty, don't show faint result.
@@ -193,35 +209,57 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     add(ExpressionChanged(newExpression));
   }
 
+// --- Located in features\pages\presentation\bloc\ledger_page_bloc.dart ---
+
   Future<void> _onCommitTransaction(
       CommitTransaction event, Emitter<LedgerPageState> emit) async {
-    if (state.currentExpression.isEmpty || state.pageId == null) return;
+    // 1. Initial check: Do nothing if the expression field is empty or pageId is missing.
+    if (state.currentExpression.trim().isEmpty || state.pageId == null) return;
 
     try {
       String expressionToCalculate = state.currentExpression;
       String? variableToAssign;
 
+      // 2. Check for and parse a variable assignment.
       if (expressionToCalculate.contains('=')) {
         final parts = expressionToCalculate.split('=');
-        if (parts.length == 2 && parts[0].trim().isNotEmpty) {
+        // Ensure there is something on both sides of the '='.
+        if (parts.length == 2 &&
+            parts[0].trim().isNotEmpty &&
+            parts[1].trim().isNotEmpty) {
           variableToAssign = parts[0].trim();
           expressionToCalculate = parts[1].trim();
         } else {
+          // If the format is invalid (e.g., "a=" or "=5"), emit an error.
+          emit(state.copyWith(errorMessage: 'Invalid assignment format'));
           return;
+        }
+
+        // 3. THE CRUCIAL VALIDATION STEP: Check the variable name before proceeding.
+        if (!isValidVariableName(variableToAssign)) {
+          emit(state.copyWith(
+            errorMessage: 'Invalid variable name: "$variableToAssign"',
+          ));
+          return; // Stop execution if the name is invalid.
         }
       }
 
+      // 4. Prepare the expression for the math parser.
       final parsableExpression =
           expressionToCalculate.replaceAll('×', '*').replaceAll('÷', '/');
 
+      // 5. Set up the context with all available variables.
       final math.ContextModel cm = math.ContextModel();
       for (var variable in state.availableVariables) {
         cm.bindVariableName(variable.name, math.Number(variable.currentValue));
       }
+
+      // 6. Parse and evaluate the expression to get the result.
       final math.Parser p = math.Parser();
       final math.Expression exp = p.parse(parsableExpression);
       final double result = exp.evaluate(math.EvaluationType.REAL, cm);
 
+      // 7. Create a "context snapshot" of only the variables used in this calculation.
       final RegExp variableRegex = RegExp(r'[a-zA-Z_][a-zA-Z0-9_]*');
       final varNamesInExpression = variableRegex
           .allMatches(expressionToCalculate)
@@ -235,23 +273,25 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         }
       }
 
+      // 8. Construct the new transaction object.
       final newTransaction = TransactionObject(
-        id: '',
+        id: '', // ID will be generated by Firestore.
         expression: state.currentExpression,
         label: state.currentLabel.isEmpty ? null : state.currentLabel,
         result: result,
         assignedVariable: variableToAssign,
         createdAt: Timestamp.now(),
         contextSnapshot: contextSnapshot,
-        // operandLabels is now just an empty map.
         operandLabels: const {},
       );
 
+      // 9. Save the transaction to the database.
       await _pageRepository.addTransactionToPage(
         pageId: state.pageId!,
         transaction: newTransaction,
       );
 
+      // 10. If a variable was assigned, create or update it globally.
       if (variableToAssign != null) {
         await _variableRepository.createOrUpdateVariable(
           name: variableToAssign,
@@ -259,14 +299,20 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         );
       }
 
+      // 11. On success, reload the page to show the new transaction and variables.
       add(LoadPage(state.pageId!));
+
+      // Also, clear the input fields and any previous errors from the state.
       emit(state.copyWith(
         currentExpression: '',
         currentLabel: '',
         clearFaintSuggestion: true,
+        clearError: true,
       ));
     } catch (e) {
-      print("Error during transaction commit: $e");
+      // 12. If any part of the try block fails (e.g., calculation error), emit an error state.
+      emit(state.copyWith(
+          errorMessage: e.toString().replaceFirst("Exception: ", "")));
     }
   }
 

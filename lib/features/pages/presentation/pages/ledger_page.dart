@@ -164,6 +164,7 @@ class _LedgerPageState extends State<LedgerPage> {
     _bloc.add(CommitTransaction());
   }
 
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -172,60 +173,75 @@ class _LedgerPageState extends State<LedgerPage> {
         if (didPop) {
           return;
         }
-        // If the pop was prevented, it means our custom keyboard was visible,
-        // so the user's back-press action should hide it.
         FocusScope.of(context).unfocus();
       },
       child: BlocProvider.value(
         value: _bloc,
-        child: GestureDetector(
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: Scaffold(
-            appBar: AppBar(
-              title: BlocBuilder<LedgerPageBloc, LedgerPageState>(
-                builder: (context, state) {
-                  return Text(state.breadcrumbPath.isNotEmpty
-                      ? state.breadcrumbPath.last.name
-                      : 'Ledger');
-                },
+        // --- WRAP THE GestureDetector WITH A BlocListener ---
+        child: BlocListener<LedgerPageBloc, LedgerPageState>(
+          // Only listen for changes to the errorMessage property
+          listenWhen: (previous, current) =>
+              previous.errorMessage != current.errorMessage &&
+              current.errorMessage != null,
+          listener: (context, state) {
+            // Show a SnackBar when a new error message is emitted
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: Colors.redAccent,
               ),
-            ),
-            body: Stack(
-              children: [
-                Column(
-                  children: [
-                    Expanded(
-                      child: LedgerView(
-                        scrollController: _scrollController,
-                        labelController: _labelController,
-                        labelFocusNode: _labelFocusNode,
-                        expressionController: _expressionController,
-                        expressionFocusNode: _expressionFocusNode,
-                      ),
-                    ),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOut,
-                      height: _isKeyboardVisible ? 280 : 0,
-                      child: CustomKeyboard(
-                        controller: _keyboardController,
-                        mode: KeyboardMode.ledger,
-                        onCharacterAppend: _onCharacterAppend,
-                        onDelete: _onDelete,
-                        onCalculate: _onCalculate,
-                      ),
-                    ),
-                  ],
+            );
+          },
+          child: GestureDetector(
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: Scaffold(
+              appBar: AppBar(
+                title: BlocBuilder<LedgerPageBloc, LedgerPageState>(
+                  builder: (context, state) {
+                    return Text(state.breadcrumbPath.isNotEmpty
+                        ? state.breadcrumbPath.last.name
+                        : 'Ledger');
+                  },
                 ),
-                Positioned(
-                  bottom: _isKeyboardVisible
-                      ? 280
-                      : 0, // Position above the keyboard
-                  left: 0,
-                  right: 0,
-                  child: const AutocompleteSuggestionList(),
-                ),
-              ],
+              ),
+              body: Stack(
+                children: [
+                  // ... The rest of the body (Column, etc.) remains unchanged
+                  Column(
+                    children: [
+                      Expanded(
+                        child: LedgerView(
+                          scrollController: _scrollController,
+                          labelController: _labelController,
+                          labelFocusNode: _labelFocusNode,
+                          expressionController: _expressionController,
+                          expressionFocusNode: _expressionFocusNode,
+                        ),
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOut,
+                        height: _isKeyboardVisible ? 280 : 0,
+                        child: CustomKeyboard(
+                          controller: _keyboardController,
+                          mode: KeyboardMode.ledger,
+                          onCharacterAppend: _onCharacterAppend,
+                          onDelete: _onDelete,
+                          onCalculate: _onCalculate,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    bottom: _isKeyboardVisible
+                        ? 280
+                        : 0,
+                    left: 0,
+                    right: 0,
+                    child: const AutocompleteSuggestionList(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -297,6 +313,10 @@ class LedgerView extends StatelessWidget {
   }
 }
 
+// --- File: features\pages\presentation\pages\ledger_page.dart ---
+
+// ... (imports and _LedgerPageState are unchanged)
+
 class _SubTopicsSection extends StatelessWidget {
   final List<Page> childPages;
   final Map<String, List<Page>> childrenMap;
@@ -308,6 +328,10 @@ class _SubTopicsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // --- READ EXPANDED STATE FROM THE LEDGERPAGES'S BLOC ---
+    final expandedIds =
+        context.watch<LedgerPageBloc>().state.expandedSubTopicIds;
+
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: Column(
@@ -328,6 +352,13 @@ class _SubTopicsSection extends StatelessWidget {
               page: page,
               childrenMap: childrenMap,
               depth: 0,
+              // --- UPDATE: Provide state and callback from LedgerPageBloc ---
+              expandedPageIds: expandedIds,
+              onToggleExpansion: (pageId) {
+                context
+                    .read<LedgerPageBloc>()
+                    .add(ToggleSubTopicExpansion(pageId));
+              },
             );
           }),
           const Divider(height: 24, thickness: 1),

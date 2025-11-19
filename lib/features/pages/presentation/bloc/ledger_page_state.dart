@@ -12,24 +12,24 @@ class LedgerPageState extends Equatable {
   final String? pageId;
   final List<TransactionObject> transactions;
   final List<Variable> availableVariables;
-  final List<Variable> autocompleteSuggestions; // <-- ADD THIS
+  final List<Variable> autocompleteSuggestions;
   final List<Page> breadcrumbPath;
   final List<Page> childPages;
-  final Map<String, List<Page>> childrenMap; 
+  final Map<String, List<Page>> childrenMap;
   final String currentExpression;
   final String currentLabel;
   final Map<String, String> currentOperandLabels;
   final String? faintSuggestionResult;
   final String? errorMessage;
-  
-final List<String> operandLabelSuggestions;
+  final List<String> operandLabelSuggestions;
+  final Set<String> expandedSubTopicIds;
 
   const LedgerPageState({
     this.status = LedgerPageStatus.initial,
     this.pageId,
     this.transactions = const [],
     this.availableVariables = const [],
-    this.autocompleteSuggestions = const [], // <-- INITIALIZE
+    this.autocompleteSuggestions = const [],
     this.breadcrumbPath = const [],
     this.childPages = const [],
     this.childrenMap = const {},
@@ -38,15 +38,18 @@ final List<String> operandLabelSuggestions;
     this.currentOperandLabels = const {},
     this.faintSuggestionResult,
     this.errorMessage,
-     this.operandLabelSuggestions = const [],
+    this.operandLabelSuggestions = const [],
+     this.expandedSubTopicIds = const {},
   });
 
   LedgerPageState copyWith({
+
     LedgerPageStatus? status,
+     Set<String>? expandedSubTopicIds,
     String? pageId,
     List<TransactionObject>? transactions,
     List<Variable>? availableVariables,
-    List<Variable>? autocompleteSuggestions, // <-- ADD TO COPYWITH
+    List<Variable>? autocompleteSuggestions,
     List<Page>? breadcrumbPath,
     List<Page>? childPages,
     Map<String, List<Page>>? childrenMap,
@@ -56,25 +59,30 @@ final List<String> operandLabelSuggestions;
     String? faintSuggestionResult,
     String? errorMessage,
     bool clearFaintSuggestion = false,
-     List<String>? operandLabelSuggestions, 
+    // --- ADD THIS PARAMETER ---
+    bool clearError = false,
+    List<String>? operandLabelSuggestions,
+    
   }) {
     return LedgerPageState(
       status: status ?? this.status,
       pageId: pageId ?? this.pageId,
+      expandedSubTopicIds: expandedSubTopicIds ?? this.expandedSubTopicIds,
       transactions: transactions ?? this.transactions,
       availableVariables: availableVariables ?? this.availableVariables,
       autocompleteSuggestions:
-          autocompleteSuggestions ?? this.autocompleteSuggestions, // <-- ADD
+          autocompleteSuggestions ?? this.autocompleteSuggestions,
       breadcrumbPath: breadcrumbPath ?? this.breadcrumbPath,
       childPages: childPages ?? this.childPages,
-      childrenMap: childrenMap ?? this.childrenMap, 
+      childrenMap: childrenMap ?? this.childrenMap,
       currentExpression: currentExpression ?? this.currentExpression,
       currentLabel: currentLabel ?? this.currentLabel,
       currentOperandLabels: currentOperandLabels ?? this.currentOperandLabels,
       faintSuggestionResult: clearFaintSuggestion
           ? null
           : faintSuggestionResult ?? this.faintSuggestionResult,
-      errorMessage: errorMessage ?? this.errorMessage,
+      // --- UPDATE THIS LOGIC ---
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       operandLabelSuggestions:
           operandLabelSuggestions ?? this.operandLabelSuggestions,
     );
@@ -84,17 +92,18 @@ final List<String> operandLabelSuggestions;
   List<Object?> get props => [
         status,
         pageId,
+         expandedSubTopicIds,
         transactions,
         availableVariables,
-        autocompleteSuggestions, // <-- ADD TO PROPS
+        autocompleteSuggestions,
         breadcrumbPath,
         childPages,
-        childrenMap, 
+        childrenMap,
         currentExpression,
         currentLabel,
         currentOperandLabels,
         faintSuggestionResult,
         errorMessage,
-         operandLabelSuggestions,
+        operandLabelSuggestions,
       ];
 }
