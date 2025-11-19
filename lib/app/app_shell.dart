@@ -1,6 +1,7 @@
 // --- File: app\app_shell.dart ---
 
 import 'package:calcme/features/calculator/presentation/pages/calculator_page.dart';
+// --- UPDATE THIS IMPORT ---
 import 'package:calcme/features/notebook/presentation/pages/notebook_page.dart';
 import 'package:flutter/material.dart';
 
@@ -16,7 +17,8 @@ class _AppShellState extends State<AppShell> {
 
   // A list of the main pages for the navigation bar
   static const List<Widget> _pages = <Widget>[
-    NotebookPage(),
+    // --- USE THE WRAPPER WIDGET HERE ---
+    NotebookPageWrapper(),
     CalculatorPage(),
   ];
 
@@ -29,7 +31,6 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // The body displays the widget from our list based on the selected index
       body: IndexedStack(
         index: _selectedIndex,
         children: _pages,

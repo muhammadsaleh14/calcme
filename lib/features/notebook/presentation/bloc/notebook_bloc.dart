@@ -19,6 +19,12 @@ class NotebookBloc extends Bloc<NotebookEvent, NotebookState> {
     on<DeletePage>(_onDeletePage);
     // --- REGISTER THE NEW EVENT HANDLER ---
     on<TogglePageExpansion>(_onTogglePageExpansion);
+    on<SearchTopics>(_onSearchTopics);
+  }
+
+
+  void _onSearchTopics(SearchTopics event, Emitter<NotebookState> emit) {
+    emit(state.copyWith(searchQuery: event.query));
   }
 
   // --- ADD THIS NEW HANDLER METHOD ---

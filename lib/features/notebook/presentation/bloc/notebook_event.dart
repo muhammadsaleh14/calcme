@@ -37,3 +37,12 @@ class TogglePageExpansion extends NotebookEvent {
   @override
   List<Object?> get props => [pageId];
 }
+
+class SearchTopics extends NotebookEvent {
+  final String query;
+
+  const SearchTopics(this.query);
+
+  @override
+  List<Object?> get props => [query];
+}
