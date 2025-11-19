@@ -35,12 +35,13 @@ class AllTransactionsPage extends StatelessWidget {
               itemCount: state.transactions.length,
               itemBuilder: (context, index) {
                 final transaction = state.transactions[index];
-                // Look up the page name from the map in the state
-                final pageName = state.pageNamesMap[transaction.pageId];
+                // Look up the full page path from the new map in the state
+                final pagePath = state.pagePathsMap[transaction.pageId];
 
                 return TransactionCard(
                   transaction: transaction,
-                  pageName: pageName,
+                  // Pass the full path to the card
+                  pagePath: pagePath,
                   onPageNameTapped: () {
                     if (transaction.pageId != null) {
                       Navigator.of(context).push(

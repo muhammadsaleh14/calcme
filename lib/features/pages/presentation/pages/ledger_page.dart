@@ -3,6 +3,7 @@
 import 'package:calcme/app/di/injector.dart';
 import 'package:calcme/features/common/widgets/custom_keyboard.dart';
 import 'package:calcme/features/common/widgets/custom_keyboard_controller.dart';
+import 'package:calcme/features/notebook/presentation/widgets/recursive_page_tile.dart';
 import 'package:calcme/features/pages/domain/entities/page.dart';
 import 'package:calcme/features/pages/presentation/widgets/autocomplete_suggestion_list.dart';
 import 'package:calcme/features/pages/presentation/widgets/breadcrumb_bar.dart';
@@ -257,7 +258,10 @@ class LedgerView extends StatelessWidget {
             children: [
               BreadcrumbBar(path: state.breadcrumbPath),
               if (state.childPages.isNotEmpty)
-                _SubTopicsSection(childPages: state.childPages),
+                _SubTopicsSection(
+                  childPages: state.childPages,
+                  childrenMap: state.childrenMap,
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
                 child: Column(
@@ -286,8 +290,12 @@ class LedgerView extends StatelessWidget {
 
 class _SubTopicsSection extends StatelessWidget {
   final List<Page> childPages;
+  final Map<String, List<Page>> childrenMap;
 
-  const _SubTopicsSection({required this.childPages});
+  const _SubTopicsSection({
+    required this.childPages,
+    required this.childrenMap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -307,23 +315,10 @@ class _SubTopicsSection extends StatelessWidget {
             ),
           ),
           ...childPages.map((page) {
-            return Card(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-              margin: const EdgeInsets.symmetric(vertical: 4.0),
-              child: ListTile(
-                leading:
-                    const Icon(Icons.description_outlined, color: Colors.grey),
-                title: Text(page.name),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => LedgerPage(pageId: page.id),
-                    ),
-                  );
-                },
-              ),
+            return RecursivePageTile(
+              page: page,
+              childrenMap: childrenMap,
+              depth: 0, // Start at depth 0 for the card-based style
             );
           }),
           const Divider(height: 24, thickness: 1),

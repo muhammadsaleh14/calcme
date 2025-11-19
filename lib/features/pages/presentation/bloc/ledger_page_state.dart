@@ -15,11 +15,13 @@ class LedgerPageState extends Equatable {
   final List<Variable> autocompleteSuggestions; // <-- ADD THIS
   final List<Page> breadcrumbPath;
   final List<Page> childPages;
+  final Map<String, List<Page>> childrenMap; 
   final String currentExpression;
   final String currentLabel;
   final Map<String, String> currentOperandLabels;
   final String? faintSuggestionResult;
   final String? errorMessage;
+  
 final List<String> operandLabelSuggestions;
 
   const LedgerPageState({
@@ -30,6 +32,7 @@ final List<String> operandLabelSuggestions;
     this.autocompleteSuggestions = const [], // <-- INITIALIZE
     this.breadcrumbPath = const [],
     this.childPages = const [],
+    this.childrenMap = const {},
     this.currentExpression = '',
     this.currentLabel = '',
     this.currentOperandLabels = const {},
@@ -46,6 +49,7 @@ final List<String> operandLabelSuggestions;
     List<Variable>? autocompleteSuggestions, // <-- ADD TO COPYWITH
     List<Page>? breadcrumbPath,
     List<Page>? childPages,
+    Map<String, List<Page>>? childrenMap,
     String? currentExpression,
     String? currentLabel,
     Map<String, String>? currentOperandLabels,
@@ -63,6 +67,7 @@ final List<String> operandLabelSuggestions;
           autocompleteSuggestions ?? this.autocompleteSuggestions, // <-- ADD
       breadcrumbPath: breadcrumbPath ?? this.breadcrumbPath,
       childPages: childPages ?? this.childPages,
+      childrenMap: childrenMap ?? this.childrenMap, 
       currentExpression: currentExpression ?? this.currentExpression,
       currentLabel: currentLabel ?? this.currentLabel,
       currentOperandLabels: currentOperandLabels ?? this.currentOperandLabels,
@@ -84,6 +89,7 @@ final List<String> operandLabelSuggestions;
         autocompleteSuggestions, // <-- ADD TO PROPS
         breadcrumbPath,
         childPages,
+        childrenMap, 
         currentExpression,
         currentLabel,
         currentOperandLabels,

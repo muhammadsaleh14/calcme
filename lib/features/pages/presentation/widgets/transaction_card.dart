@@ -6,185 +6,145 @@ import 'package:intl/intl.dart';
 import '../../domain/entities/transaction_object.dart';
 import '../bloc/ledger_page_bloc.dart';
 import '../bloc/ledger_page_event.dart';
-import 'expression_renderer.dart'; // <-- IMPORT FOR THE NEW WIDGET
+import 'expression_renderer.dart';
 
-class TransactionCard extends StatefulWidget {
+class TransactionCard extends StatelessWidget {
   final TransactionObject transaction;
-  final String? pageName;
+  // RENAME pageName to pagePath for clarity
+  final String? pagePath;
   final VoidCallback? onPageNameTapped;
 
   const TransactionCard({
     super.key,
     required this.transaction,
-    this.pageName, // <-- ADD TO CONSTRUCTOR
+    // UPDATE the constructor
+    this.pagePath,
     this.onPageNameTapped,
   });
 
   @override
-  State<TransactionCard> createState() => _TransactionCardState();
-}
-
-class _TransactionCardState extends State<TransactionCard> {
-  bool _isExpanded = false;
-
-  @override
   Widget build(BuildContext context) {
-    final DateFormat formatter = DateFormat.yMd().add_jm();
-    final transaction = widget.transaction;
-
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      elevation: 2,
-      child: InkWell(
-        onTap: () => setState(() => _isExpanded = !_isExpanded),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-               if (widget.pageName != null) ...[
-                Align(
-                  alignment: Alignment.topLeft,
-                  child: ActionChip(
-                    avatar: const Icon(Icons.description_outlined, size: 16),
-                    label: Text(widget.pageName!),
-                    onPressed: widget.onPageNameTapped,
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: Colors.grey.shade200,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (transaction.label != null &&
-                            transaction.label!.isNotEmpty)
-                          Text(
-                            transaction.label!,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        if (transaction.label != null &&
-                            transaction.label!.isNotEmpty)
-                          const SizedBox(height: 4),
-                        Text(
-                          formatter.format(transaction.createdAt.toDate()),
-                          style:
-                              const TextStyle(fontSize: 12, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined, color: Colors.grey),
-                    tooltip: 'Edit Main Label',
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.zero,
-                    splashRadius: 20,
-                    onPressed: () {
-                      _showEditLabelDialog(context, transaction);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // --- THIS SECTION IS THE PRIMARY CHANGE ---
-              // It now uses the new ExpressionRenderer to build the interactive expression.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: ExpressionRenderer(transaction: transaction),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    ' = ${transaction.result}',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
-                ],
-              ),
-              // --- END OF CHANGE ---
-
-              if (transaction.assignedVariable != null &&
-                  transaction.assignedVariable!.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      const Text('Saved as: ',
-                          style: TextStyle(fontSize: 14, color: Colors.grey)),
-                      Chip(
-                        label: Text(transaction.assignedVariable!),
-                        backgroundColor: Colors.blue.shade100,
-                      ),
-                    ],
-                  ),
-                ),
-
-              if (_isExpanded && transaction.contextSnapshot.isNotEmpty)
-                _buildContextSnapshot(transaction.contextSnapshot),
-            ],
-          ),
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      elevation: 1,
+      child: Padding(
+        // Reduced overall vertical padding
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // UPDATE the call to this method
+            _buildPagePathChip(),
+            _buildHeaderAndContent(context),
+            _buildFooter(context),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildContextSnapshot(Map<String, double> snapshot) {
+  // RENAME this method for clarity
+  Widget _buildPagePathChip() {
+    // UPDATE the check to use pagePath
+    if (pagePath == null) {
+      return const SizedBox.shrink();
+    }
     return Padding(
-      padding: const EdgeInsets.only(top: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // Added horizontal padding here
+      padding: const EdgeInsets.only(bottom: 4.0, left: 16),
+      child: ActionChip(
+        avatar: const Icon(Icons.description_outlined, size: 16),
+        // UPDATE the label to display the full path
+        label: Text(pagePath!),
+        onPressed: onPageNameTapped,
+        visualDensity: VisualDensity.compact,
+        backgroundColor: Colors.grey.shade200,
+        padding: const EdgeInsets.all(4),
+      ),
+    );
+  }
+
+  /// This new method combines the Header and Content into a single, tightly integrated Row.
+  Widget _buildHeaderAndContent(BuildContext context) {
+    return Padding(
+      // Main horizontal padding for the content row
+      padding: const EdgeInsets.only(left: 16.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Divider(),
-          const SizedBox(height: 8),
-          Text(
-            'Context at time of calculation:',
-            style: TextStyle(
-                fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+          // The left side (Label and Expression) takes up all available space
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The label is always present in the layout tree, showing a hint if empty.
+                Text(
+                  transaction.label?.isNotEmpty == true
+                      ? transaction.label!
+                      : 'No Label',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    // Use a hint color if the label is empty
+                    color: transaction.label?.isNotEmpty == true
+                        ? Colors.black87
+                        : Colors.grey,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                // Reduced spacing between label and expression
+                const SizedBox(height: 2),
+                ExpressionRenderer(transaction: transaction),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          ...snapshot.entries.map((entry) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('  • ${entry.key}',
-                      style: const TextStyle(fontFamily: 'monospace')),
-                  Text(entry.value.toString(),
-                      style: const TextStyle(fontFamily: 'monospace')),
-                ],
+          // A small spacer
+          const SizedBox(width: 8),
+          // The right side (Result and Edit Button)
+          Row(
+            children: [
+              Text(
+                '= ${transaction.result}',
+                style: const TextStyle(
+                  fontSize: 20, // Slightly smaller result text
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue,
+                ),
               ),
-            );
-          }).toList(),
+              // The Edit button is now always visible
+              IconButton(
+                icon: const Icon(Icons.edit_outlined,
+                    size: 20, color: Colors.grey),
+                onPressed: () => _showEditLabelDialog(context, transaction),
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Edit Main Label',
+              ),
+            ],
+          )
         ],
+      ),
+    );
+  }
+
+  Widget _buildFooter(BuildContext context) {
+    return Padding(
+      // Added horizontal padding to align with the content above
+      padding: const EdgeInsets.only(top: 4.0, right: 16.0),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          DateFormat.yMd().add_jm().format(transaction.createdAt.toDate()),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ),
     );
   }
 }
 
-// Helper function to show the dialog for editing the MAIN transaction label.
+// The dialog for editing the MAIN transaction label remains unchanged.
 void _showEditLabelDialog(BuildContext context, TransactionObject transaction) {
   final controller = TextEditingController(text: transaction.label ?? '');
-
   showDialog(
     context: context,
     builder: (dialogContext) {

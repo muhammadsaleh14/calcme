@@ -19,9 +19,25 @@ class AllTransactionsState extends Equatable {
     this.errorMessage,
   });
 
-  // Helper getter to create a quick lookup map of page IDs to names
-  Map<String, String> get pageNamesMap {
-    return {for (var page in pages) page.id: page.name};
+  Map<String, String> get pagePathsMap {
+    // Create a quick lookup map for pages by their ID for efficient traversal.
+    final Map<String, Page> pageById = {for (var page in pages) page.id: page};
+    final Map<String, String> paths = {};
+
+    // For each page, traverse up its parental chain to build the path.
+    for (final page in pages) {
+      final List<String> pathSegments = [];
+      Page? currentPage = page;
+      while (currentPage != null) {
+        // Insert at the beginning to reverse the order (from child to root).
+        pathSegments.insert(0, currentPage.name);
+        // Move up to the parent.
+        currentPage = pageById[currentPage.parentPageId];
+      }
+      // Join the segments to create a breadcrumb-style string.
+      paths[page.id] = pathSegments.join('/');
+    }
+    return paths;
   }
 
   AllTransactionsState copyWith({

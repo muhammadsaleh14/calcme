@@ -65,14 +65,29 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
       final variablesFuture = _variableRepository.getAllVariables();
       final childPagesFuture = _pageRepository.getPagesByParentId(event.pageId);
       final suggestionsFuture = _pageRepository.getOperandLabelSuggestions();
+      final allPagesFuture = _pageRepository.getAllPages();
 
       final breadcrumbPath = await _buildBreadcrumbPath(event.pageId);
 
       final transactions = await transactionsFuture;
       final variables = await variablesFuture;
       final childPages = await childPagesFuture;
-       final suggestions = await suggestionsFuture; 
+      final suggestions = await suggestionsFuture; 
+      final allPages = await allPagesFuture; 
       
+        final Map<String, List<Page>> childrenMap = {};
+      for (final page in allPages) {
+        if (page.parentPageId != null) {
+          if (!childrenMap.containsKey(page.parentPageId)) {
+            childrenMap[page.parentPageId!] = [];
+          }
+          childrenMap[page.parentPageId!]!.add(page);
+        }
+      }
+      // Optional: Sort the children within the map for consistent ordering
+      childrenMap.forEach((_, children) {
+        children.sort((a, b) => a.name.compareTo(b.name));
+      });
 
       emit(state.copyWith(
         status: LedgerPageStatus.success,
@@ -81,7 +96,8 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
         availableVariables: variables,
         breadcrumbPath: breadcrumbPath,
         childPages: childPages,
-         operandLabelSuggestions: suggestions,
+        childrenMap: childrenMap, 
+        operandLabelSuggestions: suggestions,
       ));
     } catch (e) {
       emit(state.copyWith(
