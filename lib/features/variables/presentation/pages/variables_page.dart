@@ -1,6 +1,7 @@
 // --- File: features\variables\presentation\pages\variables_page.dart ---
 
 import 'package:calcme/app/di/injector.dart';
+import 'package:calcme/features/pages/presentation/pages/filtered_transactions_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/variables_bloc.dart';
@@ -62,12 +63,25 @@ class VariablesView extends StatelessWidget {
               ),
               child: Card(
                 margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: ListTile(
-                  title: Text(variable.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  trailing: Text(
-                    variable.currentValue.toString(),
-                    style: const TextStyle(fontSize: 18),
+                child: InkWell(
+                   borderRadius:
+                      BorderRadius.circular(10.0), // Match Card's shape
+                  onTap: () {
+                    // Navigate to the new page, passing the variable name.
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => FilteredTransactionsPage(
+                            variableName: variable.name),
+                      ),
+                    );
+                  },
+                  child: ListTile(
+                    title: Text(variable.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    trailing: Text(
+                      variable.currentValue.toString(),
+                      style: const TextStyle(fontSize: 18),
+                    ),
                   ),
                 ),
               ),

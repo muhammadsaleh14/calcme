@@ -21,7 +21,6 @@ class AllTransactionsBloc
       LoadAllTransactions event, Emitter<AllTransactionsState> emit) async {
     emit(state.copyWith(status: AllTransactionsStatus.loading));
     try {
-      // Fetch both transactions and pages in parallel for efficiency
       final results = await Future.wait([
         _pageRepository.getAllTransactions(),
         _pageRepository.getAllPages(),
@@ -34,6 +33,8 @@ class AllTransactionsBloc
         status: AllTransactionsStatus.success,
         transactions: transactions,
         pages: pages,
+        // Store the filter criteria in the state
+        filterByVariableName: event.filterByVariableName,
       ));
     } catch (e) {
       emit(state.copyWith(

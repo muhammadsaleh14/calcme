@@ -9,35 +9,47 @@ enum AllTransactionsStatus { initial, loading, success, failure }
 class AllTransactionsState extends Equatable {
   final AllTransactionsStatus status;
   final List<TransactionObject> transactions;
-  final List<Page> pages; // We'll fetch pages to get their names
+  final List<Page> pages;
   final String? errorMessage;
+  // --- ADD THIS PROPERTY ---
+  final String? filterByVariableName;
 
   const AllTransactionsState({
     this.status = AllTransactionsStatus.initial,
     this.transactions = const [],
     this.pages = const [],
     this.errorMessage,
+    // --- INITIALIZE THE NEW PROPERTY ---
+    this.filterByVariableName,
   });
 
   Map<String, String> get pagePathsMap {
-    // Create a quick lookup map for pages by their ID for efficient traversal.
+    // ... (this getter is unchanged)
     final Map<String, Page> pageById = {for (var page in pages) page.id: page};
     final Map<String, String> paths = {};
-
-    // For each page, traverse up its parental chain to build the path.
     for (final page in pages) {
       final List<String> pathSegments = [];
       Page? currentPage = page;
       while (currentPage != null) {
-        // Insert at the beginning to reverse the order (from child to root).
         pathSegments.insert(0, currentPage.name);
-        // Move up to the parent.
         currentPage = pageById[currentPage.parentPageId];
       }
-      // Join the segments to create a breadcrumb-style string.
       paths[page.id] = pathSegments.join('/');
     }
     return paths;
+  }
+
+  // --- ADD THIS NEW GETTER FOR FILTERED RESULTS ---
+  List<TransactionObject> get filteredTransactions {
+    // If no filter is applied, return all transactions.
+    if (filterByVariableName == null || filterByVariableName!.isEmpty) {
+      return transactions;
+    }
+    // Otherwise, filter the list.
+    return transactions.where((transaction) {
+      // A transaction is a match if its context snapshot contains the variable name as a key.
+      return transaction.contextSnapshot.containsKey(filterByVariableName);
+    }).toList();
   }
 
   AllTransactionsState copyWith({
@@ -45,15 +57,20 @@ class AllTransactionsState extends Equatable {
     List<TransactionObject>? transactions,
     List<Page>? pages,
     String? errorMessage,
+    // --- ADD TO COPYWITH ---
+    String? filterByVariableName,
   }) {
     return AllTransactionsState(
       status: status ?? this.status,
       transactions: transactions ?? this.transactions,
       pages: pages ?? this.pages,
       errorMessage: errorMessage ?? this.errorMessage,
+      // --- ASSIGN IN COPYWITH ---
+      filterByVariableName: filterByVariableName ?? this.filterByVariableName,
     );
   }
 
   @override
-  List<Object?> get props => [status, transactions, pages, errorMessage];
+  List<Object?> get props =>
+      [status, transactions, pages, errorMessage, filterByVariableName];
 }
