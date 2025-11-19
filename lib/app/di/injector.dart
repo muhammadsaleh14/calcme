@@ -16,7 +16,9 @@ final sl = GetIt.instance; // sl stands for Service Locator
 
 void setupLocator() {
   // BLoCs
-  sl.registerFactory(() => CalculatorBloc(variableRepository: sl()));
+  sl.registerFactory(() => CalculatorBloc(variableRepository: sl(),
+        pageRepository: sl(),
+      ));
   sl.registerFactory(() => LedgerPageBloc(
         pageRepository: sl(),
         variableRepository: sl(),

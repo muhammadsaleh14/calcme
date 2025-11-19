@@ -1,5 +1,6 @@
 // --- File: features\calculator\presentation\pages\calculator_page.dart ---
 
+import 'package:calcme/features/notebook/presentation/pages/topic_selector_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../common/widgets/custom_keyboard.dart';
@@ -45,70 +46,132 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // --- 1. THE DISPLAY AREA ---
-            // This is now the ONLY Expanded widget. It will greedily take up
-            // all available space that the other fixed-height widgets don't use.
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                alignment: Alignment.bottomRight,
-                child: BlocBuilder<CalculatorBloc, CalculatorState>(
-                  builder: (context, state) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextField(
-                          controller: _controller,
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 40),
-                          decoration:
-                              const InputDecoration(border: InputBorder.none),
-                          textAlign: TextAlign.right,
-                          showCursor: true,
-                          readOnly: true,
-                        ),
-                        if (state.result != null || state.error != null)
-                          Text(
-                            state.error ?? state.result ?? '',
-                            style: TextStyle(
-                              color: state.error != null
-                                  ? Colors.redAccent
-                                  : Colors.white,
-                              fontSize: 80,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+      body: BlocListener<CalculatorBloc, CalculatorState>(
+        listenWhen: (prev, curr) =>
+            prev.successMessage != curr.successMessage ||
+            prev.error != curr.error,
+        listener: (context, state) {
+          if (state.successMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.successMessage!),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+          // Also show an error snackbar if the save fails
+          if (state.error != null && state.result == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.error!),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+          }
+        },
+        child: SafeArea(
+          child: Column(
+            children: [
+              // --- 1. THE DISPLAY AREA ---
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: BlocBuilder<CalculatorBloc, CalculatorState>(
+                    builder: (context, state) {
+                      // Determine if the save button should be enabled.
+                      final bool canSave =
+                          state.result != null && state.error == null;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          // --- THIS IS THE NEW SAVE BUTTON ---
+                          // It's wrapped in a Row to align it to the left.
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.save_alt_outlined),
+                                color:
+                                    canSave ? Colors.orange : Colors.grey[800],
+                                iconSize: 28,
+                                tooltip: 'Save to Notebook',
+                                onPressed: canSave
+                                    ? () async {
+                                        final selectedPageId =
+                                            await Navigator.push<String>(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const TopicSelectorPage(),
+                                          ),
+                                        );
+
+                                        if (selectedPageId != null) {
+                                          // --- DISPATCH THE EVENT ---
+                                          bloc.add(SaveCalculationToLedger(
+                                            expression: state.expression,
+                                            result: state.result!,
+                                            pageId: selectedPageId,
+                                          ));
+                                        }
+                                      }
+                                    : null, // `null` onPressed automatically disables the button.
+                              ),
+                            ],
                           ),
-                      ],
-                    );
-                  },
+                          // A little spacing
+                          const SizedBox(height: 10),
+
+                          // The TextField for the expression
+                          TextField(
+                            controller: _controller,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 40),
+                            decoration:
+                                const InputDecoration(border: InputBorder.none),
+                            textAlign: TextAlign.right,
+                            showCursor: true,
+                            readOnly: true,
+                          ),
+                          // The result/error display
+                          if (state.result != null || state.error != null)
+                            Text(
+                              state.error ?? state.result ?? '',
+                              style: TextStyle(
+                                color: state.error != null
+                                    ? Colors.redAccent
+                                    : Colors.white,
+                                fontSize: 80,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
 
-            // --- 2. AUTOCOMPLETE SUGGESTION BAR ---
-            // This has a fixed height of 50.
-            _buildAutocompleteBar(),
+              // --- 2. AUTOCOMPLETE SUGGESTION BAR ---
+              _buildAutocompleteBar(),
 
-            // --- 3. THE KEYBOARD WITH A FIXED HEIGHT ---
-            // We replace the Expanded widget with a SizedBox.
-            // This guarantees the keyboard has a consistent height and sits
-            // snugly at the bottom of the column.
-            SizedBox(
-              height: 267, // Same fixed height as the Ledger keyboard
-              child: CustomKeyboard(
-                mode: KeyboardMode.calculator,
-                onCharacterAppend: (char) => bloc.add(AppendToExpression(char)),
-                onDelete: () => bloc.add(DeleteLastCharacter()),
-                onCalculate: () => bloc.add(CalculateExpression()),
+              // --- 3. THE KEYBOARD WITH A FIXED HEIGHT ---
+              SizedBox(
+                height: 267,
+                child: CustomKeyboard(
+                  mode: KeyboardMode.calculator,
+                  onCharacterAppend: (char) =>
+                      bloc.add(AppendToExpression(char)),
+                  onDelete: () => bloc.add(DeleteLastCharacter()),
+                  onCalculate: () => bloc.add(CalculateExpression()),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

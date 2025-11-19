@@ -41,3 +41,19 @@ class AutocompleteSuggestionSelected extends CalculatorEvent {
   @override
   List<Object> get props => [variableName];
 }
+
+// --- ADD THIS NEW EVENT ---
+class SaveCalculationToLedger extends CalculatorEvent {
+  final String expression;
+  final String result;
+  final String pageId;
+
+  const SaveCalculationToLedger({
+    required this.expression,
+    required this.result,
+    required this.pageId,
+  });
+
+  @override
+  List<Object> get props => [expression, result, pageId];
+}

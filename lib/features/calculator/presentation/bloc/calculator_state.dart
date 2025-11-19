@@ -7,6 +7,7 @@ class CalculatorState extends Equatable {
   final String? error;
   final List<Variable> allVariables; // <-- ADD THIS
   final List<Variable> autocompleteSuggestions; // <-- ADD THIS
+  final String? successMessage;
 
   const CalculatorState({
     this.expression = '',
@@ -14,6 +15,7 @@ class CalculatorState extends Equatable {
     this.error,
     this.allVariables = const [], // <-- INITIALIZE
     this.autocompleteSuggestions = const [], // <-- INITIALIZE
+    this.successMessage,
   });
 
   // ... Update copyWith to include the new fields
@@ -25,6 +27,8 @@ class CalculatorState extends Equatable {
     List<Variable>? autocompleteSuggestions,
     bool clearResult = false,
     bool clearError = false,
+    String? successMessage,
+    bool clearSuccessMessage = false,
   }) {
     return CalculatorState(
       expression: expression ?? this.expression,
@@ -33,10 +37,18 @@ class CalculatorState extends Equatable {
       allVariables: allVariables ?? this.allVariables,
       autocompleteSuggestions:
           autocompleteSuggestions ?? this.autocompleteSuggestions,
+      successMessage:
+          clearSuccessMessage ? null : successMessage ?? this.successMessage,
     );
   }
 
   @override
-  List<Object?> get props =>
-      [expression, result, error, allVariables, autocompleteSuggestions];
+  List<Object?> get props => [
+        expression,
+        result,
+        error,
+        allVariables,
+        autocompleteSuggestions,
+        successMessage
+      ];
 }

@@ -1,4 +1,7 @@
+import 'package:calcme/features/pages/domain/entities/transaction_object.dart';
+import 'package:calcme/features/pages/domain/repositories/page_repository.dart';
 import 'package:calcme/features/variables/domain/entities/variable.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:math_expressions/math_expressions.dart' as math;
 import '../../../variables/domain/repositories/variable_repository.dart';
@@ -7,8 +10,10 @@ import 'calculator_state.dart';
 
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final VariableRepository variableRepository;
+  final PageRepository pageRepository;
 
-  CalculatorBloc({required this.variableRepository})
+  CalculatorBloc(
+      {required this.variableRepository, required this.pageRepository})
       : super(const CalculatorState()) {
     on<AppendToExpression>(_onAppendToExpression);
     on<DeleteLastCharacter>(_onDeleteLastCharacter);
@@ -16,7 +21,37 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculateExpression>(_onCalculateExpression);
     on<LoadAllVariables>(_onLoadAllVariables); // <-- ADD
     on<ExpressionChanged>(_onExpressionChanged);
-     on<AutocompleteSuggestionSelected>(_onAutocompleteSuggestionSelected); 
+    on<AutocompleteSuggestionSelected>(_onAutocompleteSuggestionSelected);
+    on<SaveCalculationToLedger>(_onSaveCalculationToLedger);
+  }
+
+  Future<void> _onSaveCalculationToLedger(
+      SaveCalculationToLedger event, Emitter<CalculatorState> emit) async {
+    try {
+      final resultValue = double.tryParse(event.result);
+      if (resultValue == null) {
+        throw Exception("Invalid result format");
+      }
+
+      final newTransaction = TransactionObject(
+        id: '', // Firestore generates this
+        expression: event.expression,
+        result: resultValue,
+        label: 'From Calculator', // Default label
+        createdAt: Timestamp.now(),
+        contextSnapshot: const {}, // No context from simple calculator
+        operandLabels: const {},
+      );
+
+      await pageRepository.addTransactionToPage(
+        pageId: event.pageId,
+        transaction: newTransaction,
+      );
+
+      emit(state.copyWith(successMessage: 'Saved to Notebook!'));
+    } catch (e) {
+      emit(state.copyWith(error: 'Failed to save calculation.'));
+    }
   }
 
   void _onAutocompleteSuggestionSelected(
@@ -69,6 +104,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       autocompleteSuggestions: suggestions,
       clearError: true,
       clearResult: true,
+      clearSuccessMessage: true,
     ));
   }
 
@@ -138,7 +174,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       // If anything fails (variable not found, syntax error), emit an error state.
       emit(state.copyWith(
           error: e.toString().replaceFirst("Exception: ", ""),
-          clearResult: true));
+          clearResult: true,
+          clearSuccessMessage: true));
     }
   }
 }
