@@ -129,12 +129,14 @@ class TransactionCard extends StatelessWidget {
 
   Widget _buildFooter(BuildContext context) {
     return Padding(
-      // Added horizontal padding to align with the content above
       padding: const EdgeInsets.only(top: 4.0, right: 16.0),
       child: Align(
         alignment: Alignment.centerRight,
         child: Text(
-          DateFormat.yMd().add_jm().format(transaction.createdAt.toDate()),
+          // --- THIS IS THE FIX ---
+          // Changed from: DateFormat.yMd().add_jm().format(...)
+          // The new format string 'MMMM d, h:mm a' produces "November 21, 3:12 PM"
+          DateFormat('MMMM d, h:mm a').format(transaction.createdAt.toDate()),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),

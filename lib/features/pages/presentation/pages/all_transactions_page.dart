@@ -2,6 +2,7 @@ import 'package:calcme/app/di/injector.dart';
 import 'package:calcme/features/pages/presentation/bloc/all_transactions_bloc.dart';
 import 'package:calcme/features/pages/presentation/bloc/all_transactions_event.dart';
 import 'package:calcme/features/pages/presentation/bloc/all_transactions_state.dart';
+import 'package:calcme/features/pages/presentation/widgets/grouped_transaction_list_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../widgets/transaction_card.dart';
@@ -31,29 +32,8 @@ class AllTransactionsPage extends StatelessWidget {
               return const Center(child: Text('No transactions found.'));
             }
 
-            return ListView.builder(
-              itemCount: state.transactions.length,
-              itemBuilder: (context, index) {
-                final transaction = state.transactions[index];
-                // Look up the full page path from the new map in the state
-                final pagePath = state.pagePathsMap[transaction.pageId];
-
-                return TransactionCard(
-                  transaction: transaction,
-                  // Pass the full path to the card
-                  pagePath: pagePath,
-                  onPageNameTapped: () {
-                    if (transaction.pageId != null) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              LedgerPage(pageId: transaction.pageId!),
-                        ),
-                      );
-                    }
-                  },
-                );
-              },
+           return GroupedTransactionListView(
+              transactions: state.filteredTransactions,
             );
           },
         ),
