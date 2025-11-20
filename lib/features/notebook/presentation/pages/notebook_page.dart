@@ -1,6 +1,8 @@
 // --- File: features\notebook\presentation\pages\notebook_page.dart ---
 
 import 'package:calcme/app/di/injector.dart';
+import 'package:calcme/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:calcme/features/auth/presentation/bloc/auth_event.dart';
 import 'package:calcme/features/notebook/presentation/pages/notebook_page_helpers.dart';
 import 'package:calcme/features/pages/presentation/pages/all_transactions_page.dart';
 import 'package:calcme/features/variables/presentation/pages/variables_page.dart';
@@ -90,6 +92,13 @@ class _NotebookPageState extends State<NotebookPage> {
             Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const VariablesPage()),
             );
+          },
+        ),
+        IconButton(
+          icon: const Icon(Icons.logout),
+          tooltip: 'Sign Out',
+          onPressed: () {
+            context.read<AuthBloc>().add(AuthSignOutRequested());
           },
         ),
       ],

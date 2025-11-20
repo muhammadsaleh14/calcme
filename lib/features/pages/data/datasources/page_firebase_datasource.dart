@@ -6,26 +6,35 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/page_model.dart';
 
 abstract class PageFirebaseDataSource {
-  Future<List<PageModel>> getAllPages();
-  // ADD THIS METHOD SIGNATURE
-  Future<PageModel> getPageById(String pageId);
-  Future<void> createPage({required String name, String? parentPageId});
-  Future<List<PageModel>> getPagesByParentId(String parentId);
-  Future<List<TransactionObjectModel>> getTransactionsForPage(String pageId);
+  Future<List<PageModel>> getAllPages({required String userId});
+  Future<PageModel> getPageById(
+      {required String userId, required String pageId});
+  Future<void> createPage(
+      {required String userId, required String name, String? parentPageId});
+  Future<List<PageModel>> getPagesByParentId(
+      {required String userId, required String parentId});
+  Future<List<TransactionObjectModel>> getTransactionsForPage(
+      {required String userId, required String pageId});
   Future<void> updatePageName(
-      {required String pageId, required String newName});
-  Future<void> deletePage({required String pageId});
+      {required String userId,
+      required String pageId,
+      required String newName});
+  Future<void> deletePage({required String userId, required String pageId});
   Future<void> addTransactionToPage({
+    required String userId,
     required String pageId,
     required TransactionObject transaction,
   });
   Future<void> updateTransaction({
+    required String userId,
     required String pageId,
     required TransactionObject transaction,
   });
-  Future<List<String>> getOperandLabelSuggestions();
-  Future<void> addOperandLabelSuggestion(String label);
-   Future<List<TransactionObjectModel>> getAllTransactions();
+  Future<List<String>> getOperandLabelSuggestions({required String userId});
+  Future<void> addOperandLabelSuggestion(
+      {required String userId, required String label});
+  Future<List<TransactionObjectModel>> getAllTransactions(
+      {required String userId});
 }
 
 class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
@@ -33,24 +42,41 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
 
   PageFirebaseDataSourceImpl({required this.firestore});
 
+  // A helper to get the user's document reference.
+  DocumentReference _userDoc(String userId) =>
+      firestore.collection('users').doc(userId);
+
   @override
-  Future<List<TransactionObjectModel>> getAllTransactions() async {
+  Future<List<TransactionObjectModel>> getAllTransactions(
+      {required String userId}) async {
+    // NOTE: A collectionGroup query scans across the entire database for collections
+    // with a specific ID. Security is enforced by the `firestore.rules` file,
+    // which ensures a user can only read transactions that are descendants
+    // of their own /users/{userId} document.
     final snapshot = await firestore
         .collectionGroup('transactions')
-        .orderBy('createdAt', descending: true) // Newest first
+        .orderBy('createdAt', descending: true)
         .get();
+
+    // Although we fetch broadly, we filter client-side to be absolutely sure
+    // we only process transactions belonging to the current user.
+    // The parent of a transaction is 'transactions', its parent is '{pageId}',
+    // its parent is 'pages', and its parent should be the user's doc.
+    final userPath = _userDoc(userId).path;
     return snapshot.docs
+        .where((doc) => doc.reference.path.startsWith('$userPath/'))
         .map((doc) => TransactionObjectModel.fromSnapshot(doc))
         .toList();
   }
 
-  // --- IMPLEMENT THE NEW METHODS ---
   @override
-  Future<List<String>> getOperandLabelSuggestions() async {
-    final docSnapshot =
-        await firestore.collection('suggestions').doc('operandLabels').get();
+  Future<List<String>> getOperandLabelSuggestions(
+      {required String userId}) async {
+    final docSnapshot = await _userDoc(userId)
+        .collection('suggestions')
+        .doc('operandLabels')
+        .get();
     if (docSnapshot.exists) {
-      // The document stores the labels in a field called 'labels' which is an array
       final data = docSnapshot.data() as Map<String, dynamic>;
       return List<String>.from(data['labels'] ?? []);
     }
@@ -58,25 +84,24 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
   }
 
   @override
-  Future<void> addOperandLabelSuggestion(String label) async {
-    // Use FieldValue.arrayUnion to add the label to the array only if it's not
-    // already present. This is an atomic and efficient operation.
-    await firestore.collection('suggestions').doc('operandLabels').set({
+  Future<void> addOperandLabelSuggestion(
+      {required String userId, required String label}) async {
+    await _userDoc(userId).collection('suggestions').doc('operandLabels').set({
       'labels': FieldValue.arrayUnion([label])
-    }, SetOptions(merge: true)); // Use merge to avoid overwriting the doc
+    }, SetOptions(merge: true));
   }
 
-  // ... (existing getAllPages is unchanged)
   @override
-  Future<List<PageModel>> getAllPages() async {
-    final snapshot = await firestore.collection('pages').get();
+  Future<List<PageModel>> getAllPages({required String userId}) async {
+    final snapshot = await _userDoc(userId).collection('pages').get();
     return snapshot.docs.map((doc) => PageModel.fromSnapshot(doc)).toList();
   }
 
-  // IMPLEMENT THE NEW METHOD
   @override
-  Future<PageModel> getPageById(String pageId) async {
-    final docSnapshot = await firestore.collection('pages').doc(pageId).get();
+  Future<PageModel> getPageById(
+      {required String userId, required String pageId}) async {
+    final docSnapshot =
+        await _userDoc(userId).collection('pages').doc(pageId).get();
     if (docSnapshot.exists) {
       return PageModel.fromSnapshot(docSnapshot);
     } else {
@@ -85,18 +110,21 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
   }
 
   @override
-  Future<List<PageModel>> getPagesByParentId(String parentId) async {
-    final snapshot = await firestore
+  Future<List<PageModel>> getPagesByParentId(
+      {required String userId, required String parentId}) async {
+    final snapshot = await _userDoc(userId)
         .collection('pages')
         .where('parentPageId', isEqualTo: parentId)
         .get();
     return snapshot.docs.map((doc) => PageModel.fromSnapshot(doc)).toList();
   }
 
-  // ... (other existing methods are unchanged)
   @override
-  Future<void> createPage({required String name, String? parentPageId}) async {
-    await firestore.collection('pages').add({
+  Future<void> createPage(
+      {required String userId,
+      required String name,
+      String? parentPageId}) async {
+    await _userDoc(userId).collection('pages').add({
       'name': name,
       'parentPageId': parentPageId,
     });
@@ -104,39 +132,39 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
 
   @override
   Future<void> updatePageName(
-      {required String pageId, required String newName}) async {
-    await firestore.collection('pages').doc(pageId).update({'name': newName});
+      {required String userId,
+      required String pageId,
+      required String newName}) async {
+    await _userDoc(userId)
+        .collection('pages')
+        .doc(pageId)
+        .update({'name': newName});
   }
 
   @override
-  Future<void> deletePage({required String pageId}) async {
-    // This calls the recursive helper to ensure all children are deleted first.
-    await _deleteChildrenRecursive(pageId);
-    // Finally, delete the parent page itself.
-    await firestore.collection('pages').doc(pageId).delete();
+  Future<void> deletePage(
+      {required String userId, required String pageId}) async {
+    await _deleteChildrenRecursive(userId: userId, parentId: pageId);
+    await _userDoc(userId).collection('pages').doc(pageId).delete();
   }
 
-  // This is the crucial cascading delete logic.
-  Future<void> _deleteChildrenRecursive(String parentId) async {
-    // 1. Find all direct children of the current page.
-    final querySnapshot = await firestore
+  Future<void> _deleteChildrenRecursive(
+      {required String userId, required String parentId}) async {
+    final querySnapshot = await _userDoc(userId)
         .collection('pages')
         .where('parentPageId', isEqualTo: parentId)
         .get();
 
-    // 2. For each child, call this function again.
-    // This creates a chain that goes to the deepest part of the tree first.
     for (final doc in querySnapshot.docs) {
-      await _deleteChildrenRecursive(doc.id);
-      // 3. After its children are deleted, delete the child itself.
-      await firestore.collection('pages').doc(doc.id).delete();
+      await _deleteChildrenRecursive(userId: userId, parentId: doc.id);
+      await _userDoc(userId).collection('pages').doc(doc.id).delete();
     }
   }
 
   @override
   Future<List<TransactionObjectModel>> getTransactionsForPage(
-      String pageId) async {
-    final snapshot = await firestore
+      {required String userId, required String pageId}) async {
+    final snapshot = await _userDoc(userId)
         .collection('pages')
         .doc(pageId)
         .collection('transactions')
@@ -150,10 +178,11 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
 
   @override
   Future<void> addTransactionToPage({
+    required String userId,
     required String pageId,
     required TransactionObject transaction,
   }) async {
-    await firestore
+    await _userDoc(userId)
         .collection('pages')
         .doc(pageId)
         .collection('transactions')
@@ -162,15 +191,15 @@ class PageFirebaseDataSourceImpl implements PageFirebaseDataSource {
 
   @override
   Future<void> updateTransaction({
+    required String userId,
     required String pageId,
     required TransactionObject transaction,
   }) async {
-    print('Updating transaction with ID: ${transaction.operandLabels}');
-    await firestore
+    await _userDoc(userId)
         .collection('pages')
         .doc(pageId)
         .collection('transactions')
-        .doc(transaction.id) // Use the transaction's own ID to find it
+        .doc(transaction.id)
         .update(TransactionObjectModel.toMap(transaction));
   }
 }

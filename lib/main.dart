@@ -1,5 +1,7 @@
 import 'package:calcme/app/app_shell.dart';
 import 'package:calcme/app/di/injector.dart';
+import 'package:calcme/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:calcme/features/auth/presentation/pages/auth_gate.dart';
 import 'package:calcme/features/calculator/presentation/bloc/calculator_bloc.dart';
 import 'package:calcme/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:calcme/features/notebook/presentation/pages/notebook_page.dart';
@@ -17,18 +19,21 @@ void main() async {
   setupLocator();
   runApp(const MyApp());
 }
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      // Wrap the MaterialApp with BlocProvider
-      create: (context) => sl<CalculatorBloc>(),
+    // MultiBlocProvider allows us to provide multiple BLoCs to the widget tree.
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (context) => sl<AuthBloc>()),
+        BlocProvider(create: (context) => sl<CalculatorBloc>()),
+      ],
       child: const MaterialApp(
         title: 'CalcMe',
-          home: AppShell(),
+        // The AuthGate now decides which screen to show.
+        home: AuthGate(),
       ),
     );
   }

@@ -1,38 +1,40 @@
-// --- File: features\variables\data\repositories\variable_repository_impl.dart ---
-
+import 'package:calcme/features/auth/domain/repositories/auth_repository.dart';
 import '../../domain/entities/variable.dart';
 import '../../domain/repositories/variable_repository.dart';
 import '../datasources/variable_firebase_datasource.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class VariableRepositoryImpl implements VariableRepository {
   final VariableFirebaseDataSource dataSource;
+  final AuthRepository authRepository;
 
-  VariableRepositoryImpl({required this.dataSource});
+  VariableRepositoryImpl(
+      {required this.dataSource, required this.authRepository});
 
-  // ... (existing methods are unchanged)
-  @override
-  Future<Variable> getVariableByName(String name) async {
-    try {
-      final variableModel = await dataSource.getVariableByName(name);
-      return variableModel;
-    } catch (e) {
-      rethrow;
+  String _getUserId() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception(
+          'User is not authenticated. Cannot perform data operations.');
     }
+    return user.uid;
   }
 
   @override
-  Future<List<Variable>> getAllVariables() async {
-    final variableModels = await dataSource.getAllVariables();
-    return variableModels;
-  }
+  Future<Variable> getVariableByName(String name) =>
+      dataSource.getVariableByName(userId: _getUserId(), name: name);
+
+  @override
+  Future<List<Variable>> getAllVariables() =>
+      dataSource.getAllVariables(userId: _getUserId());
 
   @override
   Future<void> createOrUpdateVariable(
           {required String name, required double value}) =>
-      dataSource.createOrUpdateVariable(name: name, value: value);
+      dataSource.createOrUpdateVariable(
+          userId: _getUserId(), name: name, value: value);
 
-  // IMPLEMENT THE NEW METHOD
   @override
   Future<void> deleteVariable({required String variableId}) =>
-      dataSource.deleteVariable(variableId: variableId);
+      dataSource.deleteVariable(userId: _getUserId(), variableId: variableId);
 }

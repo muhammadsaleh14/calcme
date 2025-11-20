@@ -4,12 +4,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/variable_model.dart';
 
 abstract class VariableFirebaseDataSource {
-  Future<VariableModel> getVariableByName(String name);
-  Future<List<VariableModel>> getAllVariables();
+  Future<VariableModel> getVariableByName(
+      {required String userId, required String name});
+  Future<List<VariableModel>> getAllVariables({required String userId});
   Future<void> createOrUpdateVariable(
-      {required String name, required double value});
-  // ADD THIS METHOD SIGNATURE
-  Future<void> deleteVariable({required String variableId});
+      {required String userId, required String name, required double value});
+  Future<void> deleteVariable(
+      {required String userId, required String variableId});
 }
 
 class VariableFirebaseDataSourceImpl implements VariableFirebaseDataSource {
@@ -17,11 +18,14 @@ class VariableFirebaseDataSourceImpl implements VariableFirebaseDataSource {
 
   VariableFirebaseDataSourceImpl({required this.firestore});
 
-  // ... (existing methods are unchanged)
+  /// A helper to get the user-specific collection reference for variables.
+  CollectionReference _variablesCollection(String userId) =>
+      firestore.collection('users').doc(userId).collection('variables');
+
   @override
-  Future<VariableModel> getVariableByName(String name) async {
-    final querySnapshot = await firestore
-        .collection('variables')
+  Future<VariableModel> getVariableByName(
+      {required String userId, required String name}) async {
+    final querySnapshot = await _variablesCollection(userId)
         .where('name', isEqualTo: name)
         .limit(1)
         .get();
@@ -35,8 +39,8 @@ class VariableFirebaseDataSourceImpl implements VariableFirebaseDataSource {
   }
 
   @override
-  Future<List<VariableModel>> getAllVariables() async {
-    final querySnapshot = await firestore.collection('variables').get();
+  Future<List<VariableModel>> getAllVariables({required String userId}) async {
+    final querySnapshot = await _variablesCollection(userId).get();
     return querySnapshot.docs
         .map((doc) => VariableModel.fromSnapshot(doc))
         .toList();
@@ -44,29 +48,30 @@ class VariableFirebaseDataSourceImpl implements VariableFirebaseDataSource {
 
   @override
   Future<void> createOrUpdateVariable(
-      {required String name, required double value}) async {
-    final querySnapshot = await firestore
-        .collection('variables')
+      {required String userId,
+      required String name,
+      required double value}) async {
+    final querySnapshot = await _variablesCollection(userId)
         .where('name', isEqualTo: name)
         .limit(1)
         .get();
 
     if (querySnapshot.docs.isNotEmpty) {
+      // Variable exists, update it.
       final docId = querySnapshot.docs.first.id;
-      await firestore
-          .collection('variables')
+      await _variablesCollection(userId)
           .doc(docId)
           .update({'currentValue': value});
     } else {
-      await firestore
-          .collection('variables')
+      // Variable does not exist, create it.
+      await _variablesCollection(userId)
           .add({'name': name, 'currentValue': value});
     }
   }
 
-  // IMPLEMENT THE NEW METHOD
   @override
-  Future<void> deleteVariable({required String variableId}) async {
-    await firestore.collection('variables').doc(variableId).delete();
+  Future<void> deleteVariable(
+      {required String userId, required String variableId}) async {
+    await _variablesCollection(userId).doc(variableId).delete();
   }
 }
