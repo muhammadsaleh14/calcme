@@ -91,9 +91,11 @@ class _CustomKeyboardState extends State<CustomKeyboard>
                 onPressed: () => setState(() => _isNumericView = false),
                 backgroundColor: kUtilityButtonColor),
             KeyboardButton(
-                text: '⌫',
-                onPressed: widget.onDelete,
-                backgroundColor: kUtilityButtonColor),
+              text: '⌫',
+              onPressed: widget.onDelete,
+              backgroundColor: kUtilityButtonColor,
+              isBackspace: true,
+            ),
           ],
         ),
         Row(
@@ -183,9 +185,11 @@ class _CustomKeyboardState extends State<CustomKeyboard>
                 onPressed: () => setState(() => _isNumericView = true),
                 backgroundColor: kUtilityButtonColor),
             KeyboardButton(
-                text: '⌫',
-                onPressed: widget.onDelete,
-                backgroundColor: kUtilityButtonColor),
+              text: '⌫',
+              onPressed: widget.onDelete,
+              backgroundColor: kUtilityButtonColor,
+              isBackspace: true,
+            ),
           ],
         ),
         Row(
