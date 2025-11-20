@@ -13,12 +13,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       : _authRepository = authRepository,
         super(const AuthState.unknown()) {
     _userSubscription = _authRepository.user.listen(
-      (user) => add(AuthUserChanged(user)),
+      (user) async {
+        // --- ADDED LOGIC ---
+        // Reload the user to get the latest emailVerified status
+        await _authRepository.reloadUser();
+        add(AuthUserChanged(FirebaseAuth.instance.currentUser));
+        // ---
+      },
     );
 
     on<AuthUserChanged>(_onUserChanged);
     on<AuthSignInRequested>(_onSignInRequested);
     on<AuthSignUpRequested>(_onSignUpRequested);
+    on<AuthSignInWithGoogleRequested>(_onSignInWithGoogleRequested);
     on<AuthSignOutRequested>(_onSignOutRequested);
   }
 
@@ -44,20 +51,36 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-  Future<void> _onSignUpRequested(
-    AuthSignUpRequested event,
-    Emitter<AuthState> emit,
-  ) async {
+   Future<void> _onSignUpRequested(
+      AuthSignUpRequested event, Emitter<AuthState> emit) async {
     try {
       await _authRepository.createUserWithEmailAndPassword(
         email: event.email,
         password: event.password,
       );
+      // --- ADDED LOGIC ---
+      // After successfully creating an account, send the verification email.
+      await _authRepository.sendEmailVerification();
+      // ---
     } catch (_) {
       // Error handling
     }
   }
 
+
+// --- NEW HANDLER ---
+  Future<void> _onSignInWithGoogleRequested(
+      AuthSignInWithGoogleRequested event, Emitter<AuthState> emit) async {
+    try {
+      await _authRepository.signInWithGoogle();
+    } catch (_) {
+      // Handle error, e.g., user canceled
+    }
+  }
+
+  // ---
+
+  
   Future<void> _onSignOutRequested(
     AuthSignOutRequested event,
     Emitter<AuthState> emit,

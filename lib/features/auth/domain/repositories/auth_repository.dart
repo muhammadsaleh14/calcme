@@ -16,6 +16,12 @@ abstract class AuthRepository {
     required String password,
   });
 
+  // --- NEW METHODS ---
+  Future<void> signInWithGoogle();
+  Future<void> sendEmailVerification();
+  Future<void> reloadUser();
+  // ---
+
   /// Signs the current user out.
   Future<void> signOut();
 }

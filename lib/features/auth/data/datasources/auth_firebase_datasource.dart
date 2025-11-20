@@ -1,15 +1,17 @@
+// --- File: features\auth\data\datasources\auth_firebase_datasource.dart ---
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 abstract class AuthFirebaseDataSource {
   Stream<User?> get user;
-  Future<void> signInWithEmailAndPassword({
-    required String email,
-    required String password,
-  });
-  Future<void> createUserWithEmailAndPassword({
-    required String email,
-    required String password,
-  });
+  Future<void> signInWithEmailAndPassword(
+      {required String email, required String password});
+  Future<void> createUserWithEmailAndPassword(
+      {required String email, required String password});
+  Future<void> signInWithGoogle();
+  Future<void> sendEmailVerification();
+  Future<void> reloadUser();
   Future<void> signOut();
 }
 
@@ -45,7 +47,54 @@ class AuthFirebaseDataSourceImpl implements AuthFirebaseDataSource {
   }
 
   @override
+  Future<void> signInWithGoogle() async {
+    // 1. Use the static singleton and call the new 'authenticate' method.
+    
+    // ignore: unnecessary_nullable_for_final_variable_declarations
+    final GoogleSignInAccount? googleUser =
+        await GoogleSignIn.instance.authenticate();
+
+    // 2. Handle the case where the user cancels the sign-in prompt.
+    if (googleUser == null) {
+      // The user canceled the sign-in
+      throw Exception('Google sign-in was cancelled by the user.');
+    }
+
+    // 3. Obtain the authentication object from the authenticated user.
+    final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+
+    // 4. Create a Firebase-specific credential.
+    // In this modern API, only the idToken is provided in the authentication
+    // object, which is all Firebase needs to verify the user's identity.
+    final OAuthCredential credential = GoogleAuthProvider.credential(
+      idToken: googleAuth.idToken,
+      accessToken:
+          null, // accessToken is not needed for Firebase sign-in and not provided here.
+    );
+
+    // 5. Use the credential to authenticate the user with Firebase.
+    await _firebaseAuth.signInWithCredential(credential);
+  }
+
+  @override
+  Future<void> sendEmailVerification() async {
+    final user = _firebaseAuth.currentUser;
+    if (user != null) {
+      await user.sendEmailVerification();
+    } else {
+      throw Exception('User not logged in to send verification email.');
+    }
+  }
+
+  @override
+  Future<void> reloadUser() async {
+    await _firebaseAuth.currentUser?.reload();
+  }
+
+  @override
   Future<void> signOut() async {
+    // Also sign out of Google to allow the user to pick a different account next time.
+    await GoogleSignIn.instance.signOut();
     await _firebaseAuth.signOut();
   }
 }

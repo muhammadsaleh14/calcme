@@ -27,5 +27,15 @@ class AuthRepositoryImpl implements AuthRepository {
           email: email, password: password);
 
   @override
+  Future<void> signInWithGoogle() => _dataSource.signInWithGoogle();
+
+  @override
+  Future<void> sendEmailVerification() => _dataSource.sendEmailVerification();
+
+  @override
+  Future<void> reloadUser() => _dataSource.reloadUser();
+
+
+  @override
   Future<void> signOut() => _dataSource.signOut();
 }

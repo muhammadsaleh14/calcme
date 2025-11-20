@@ -33,5 +33,7 @@ class AuthSignUpRequested extends AuthEvent {
   List<Object?> get props => [email, password];
 }
 
+class AuthSignInWithGoogleRequested extends AuthEvent {}
+
 /// Fired by the UI to request a sign out.
 class AuthSignOutRequested extends AuthEvent {}

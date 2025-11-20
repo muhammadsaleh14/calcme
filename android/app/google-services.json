@@ -12,7 +12,20 @@
           "package_name": "com.example.calcme"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "174599580702-5pgr58c94uibl0sgrdr8skjdegsf78u9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.calcme",
+            "certificate_hash": "e007635f0895d2107a09d3395c448c316dbae95c"
+          }
+        },
+        {
+          "client_id": "174599580702-da5r513taat7htp4e58793s1p1pk0i8e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA5XIJxOQAodphSxwSWnTIh8ty1OK61gAE"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174599580702-da5r513taat7htp4e58793s1p1pk0i8e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

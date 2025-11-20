@@ -1,3 +1,5 @@
+// --- File: app\di\injector.dart ---
+
 import 'package:calcme/features/auth/data/datasources/auth_firebase_datasource.dart';
 import 'package:calcme/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:calcme/features/auth/domain/repositories/auth_repository.dart';
@@ -20,16 +22,21 @@ import '../../../features/variables/domain/repositories/variable_repository.dart
 final sl = GetIt.instance; // sl stands for Service Locator
 
 void setupLocator() {
-
-  // --- NEW: AUTHENTICATION ---
+  // --- AUTHENTICATION ---
+  // BLoC
   sl.registerLazySingleton(() => AuthBloc(authRepository: sl()));
+  // Repository
   sl.registerLazySingleton<AuthRepository>(
       () => AuthRepositoryImpl(dataSource: sl()));
+  // Data Source
   sl.registerLazySingleton<AuthFirebaseDataSource>(
       () => AuthFirebaseDataSourceImpl(firebaseAuth: sl()));
 
+  // --- FEATURES ---
+
   // BLoCs
-  sl.registerFactory(() => CalculatorBloc(variableRepository: sl(),
+  sl.registerFactory(() => CalculatorBloc(
+        variableRepository: sl(),
         pageRepository: sl(),
       ));
   sl.registerFactory(() => LedgerPageBloc(
@@ -39,8 +46,8 @@ void setupLocator() {
   sl.registerFactory(() => NotebookBloc(pageRepository: sl()));
   sl.registerFactory(() => VariablesBloc(variableRepository: sl()));
   sl.registerFactory(() => AllTransactionsBloc(pageRepository: sl()));
-  
-    // --- REPOSITORIES (MODIFIED) ---
+
+  // Repositories
   sl.registerLazySingleton<PageRepository>(
     () => PageRepositoryImpl(dataSource: sl(), authRepository: sl()),
   );
@@ -57,7 +64,7 @@ void setupLocator() {
     () => PageFirebaseDataSourceImpl(firestore: sl()),
   );
 
-  // External
-  sl.registerLazySingleton(() => FirebaseFirestore.instance);
+  // --- EXTERNAL ---
   sl.registerLazySingleton(() => FirebaseAuth.instance);
+  sl.registerLazySingleton(() => FirebaseFirestore.instance);
 }

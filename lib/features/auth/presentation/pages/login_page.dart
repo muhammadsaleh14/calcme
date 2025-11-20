@@ -17,21 +17,42 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLogin = true;
   bool _isLoading = false;
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   void _submit() {
+    // Hide keyboard
+    FocusScope.of(context).unfocus();
+
     if (_formKey.currentState?.validate() ?? false) {
       setState(() => _isLoading = true);
       final event = _isLogin
           ? AuthSignInRequested(
-              email: _emailController.text,
-              password: _passwordController.text,
+              email: _emailController.text.trim(),
+              password: _passwordController.text.trim(),
             )
           : AuthSignUpRequested(
-              email: _emailController.text,
-              password: _passwordController.text,
+              email: _emailController.text.trim(),
+              password: _passwordController.text.trim(),
             );
       context.read<AuthBloc>().add(event);
-      // No need to set isLoading back to false, as the AuthGate will navigate away on success.
+
+      // If the widget is still mounted after an error (e.g., wrong password),
+      // we need to stop the loading indicator. The BLoC listener will handle this.
+      // For now, we'll optimistically assume navigation. A more robust solution
+      // would use a BlocListener to set _isLoading back to false on auth failure.
     }
+  }
+
+  void _googleSignIn() {
+    // Hide keyboard
+    FocusScope.of(context).unfocus();
+    setState(() => _isLoading = true);
+    context.read<AuthBloc>().add(AuthSignInWithGoogleRequested());
   }
 
   @override
@@ -46,37 +67,94 @@ class _LoginPageState extends State<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  _isLogin ? 'Welcome Back' : 'Create Account',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  _isLogin ? 'Welcome Back' : 'Create an Account',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 32),
+
+                // --- GOOGLE SIGN IN BUTTON (Only on login screen) ---
+                if (_isLogin) ...[
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons
+                        .login), // Replace with Google Logo Asset for better UX
+                    label: const Text('Sign in with Google'),
+                    onPressed: _isLoading ? null : _googleSignIn,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black87,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('OR', style: TextStyle(color: Colors.grey)),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                // --- END GOOGLE SIGN IN ---
+
                 TextFormField(
                   controller: _emailController,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
                   keyboardType: TextInputType.emailAddress,
-                  validator: (value) =>
-                      (value?.isEmpty ?? true) ? 'Please enter an email' : null,
+                  autocorrect: false,
+                  validator: (value) {
+                    if (value == null ||
+                        value.trim().isEmpty ||
+                        !value.contains('@')) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _passwordController,
-                  decoration: const InputDecoration(labelText: 'Password'),
+                  decoration: const InputDecoration(
+                    labelText: 'Password',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
                   obscureText: true,
-                  validator: (value) => (value?.length ?? 0) < 6
-                      ? 'Password must be at least 6 characters'
-                      : null,
+                  validator: (value) {
+                    if (value == null || value.trim().length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: _isLoading ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
                   child: _isLoading
                       ? const SizedBox.square(
-                          dimension: 24, child: CircularProgressIndicator())
-                      : Text(_isLogin ? 'Sign In' : 'Sign Up'),
+                          dimension: 24,
+                          child: CircularProgressIndicator(color: Colors.white),
+                        )
+                      : Text(_isLogin ? 'Sign In' : 'Create Account'),
                 ),
                 TextButton(
-                  onPressed: () => setState(() => _isLogin = !_isLogin),
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() => _isLogin = !_isLogin),
                   child: Text(_isLogin
                       ? 'Need an account? Sign Up'
                       : 'Have an account? Sign In'),
