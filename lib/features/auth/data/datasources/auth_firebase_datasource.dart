@@ -17,6 +17,8 @@ abstract class AuthFirebaseDataSource {
 
 class AuthFirebaseDataSourceImpl implements AuthFirebaseDataSource {
   final FirebaseAuth _firebaseAuth;
+  final String _webClientId =
+      '174599580702-da5r513taat7htp4e58793s1p1pk0i8e.apps.googleusercontent.com';
 
   AuthFirebaseDataSourceImpl({required FirebaseAuth firebaseAuth})
       : _firebaseAuth = firebaseAuth;
@@ -49,12 +51,14 @@ class AuthFirebaseDataSourceImpl implements AuthFirebaseDataSource {
   @override
   Future<void> signInWithGoogle() async {
     // 1. Use the static singleton and call the new 'authenticate' method.
-    
-    // ignore: unnecessary_nullable_for_final_variable_declarations
-    final GoogleSignInAccount? googleUser =
-        await GoogleSignIn.instance.authenticate();
 
-    // 2. Handle the case where the user cancels the sign-in prompt.
+    // ignore: unnecessary_nullable_for_final_variable_declarations
+    final GoogleSignIn googleSignIn = GoogleSignIn.instance;
+    await googleSignIn.initialize(serverClientId: _webClientId);
+
+    final GoogleSignInAccount googleUser = await googleSignIn.authenticate();
+
+    // ignore: unnecessary_null_comparison
     if (googleUser == null) {
       // The user canceled the sign-in
       throw Exception('Google sign-in was cancelled by the user.');

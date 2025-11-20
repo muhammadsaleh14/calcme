@@ -17,29 +17,17 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -58,6 +46,48 @@ class DefaultFirebaseOptions {
     messagingSenderId: '174599580702',
     projectId: 'calcme-1b3ed',
     storageBucket: 'calcme-1b3ed.firebasestorage.app',
+  );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyBKGyw_m8ISYawJdaIFMS7vmrp1BsH4_tI',
+    appId: '1:174599580702:web:5606d2dc42851c213d920f',
+    messagingSenderId: '174599580702',
+    projectId: 'calcme-1b3ed',
+    authDomain: 'calcme-1b3ed.firebaseapp.com',
+    storageBucket: 'calcme-1b3ed.firebasestorage.app',
+    measurementId: 'G-KC4ZDK1PZT',
+  );
+
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyBHrj17kKi1bVtNN4lzWk3avPRNG2RNMVU',
+    appId: '1:174599580702:ios:2dd617ca0d5428883d920f',
+    messagingSenderId: '174599580702',
+    projectId: 'calcme-1b3ed',
+    storageBucket: 'calcme-1b3ed.firebasestorage.app',
+    androidClientId: '174599580702-5pgr58c94uibl0sgrdr8skjdegsf78u9.apps.googleusercontent.com',
+    iosClientId: '174599580702-odcrv3hoinkshlsajnu7q6upvelaqabs.apps.googleusercontent.com',
+    iosBundleId: 'com.example.calcme',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyBHrj17kKi1bVtNN4lzWk3avPRNG2RNMVU',
+    appId: '1:174599580702:ios:2dd617ca0d5428883d920f',
+    messagingSenderId: '174599580702',
+    projectId: 'calcme-1b3ed',
+    storageBucket: 'calcme-1b3ed.firebasestorage.app',
+    androidClientId: '174599580702-5pgr58c94uibl0sgrdr8skjdegsf78u9.apps.googleusercontent.com',
+    iosClientId: '174599580702-odcrv3hoinkshlsajnu7q6upvelaqabs.apps.googleusercontent.com',
+    iosBundleId: 'com.example.calcme',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyBKGyw_m8ISYawJdaIFMS7vmrp1BsH4_tI',
+    appId: '1:174599580702:web:f8d19150175849843d920f',
+    messagingSenderId: '174599580702',
+    projectId: 'calcme-1b3ed',
+    authDomain: 'calcme-1b3ed.firebaseapp.com',
+    storageBucket: 'calcme-1b3ed.firebasestorage.app',
+    measurementId: 'G-EP4VWK4J39',
   );
 
 }

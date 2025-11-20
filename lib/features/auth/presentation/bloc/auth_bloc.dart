@@ -26,7 +26,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSignInRequested>(_onSignInRequested);
     on<AuthSignUpRequested>(_onSignUpRequested);
     on<AuthSignInWithGoogleRequested>(_onSignInWithGoogleRequested);
+    on<AuthSendEmailVerificationRequested>(
+        _onSendEmailVerificationRequested); // <-- REGISTER HANDLER
     on<AuthSignOutRequested>(_onSignOutRequested);
+  }
+
+  Future<void> _onSendEmailVerificationRequested(
+    AuthSendEmailVerificationRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    try {
+      // The BLoC calls the repository, not the UI.
+      await _authRepository.sendEmailVerification();
+    } catch (_) {
+      // Optionally handle errors, e.g., by emitting a state with an error message
+    }
   }
 
   void _onUserChanged(AuthUserChanged event, Emitter<AuthState> emit) {
@@ -51,7 +65,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-   Future<void> _onSignUpRequested(
+  Future<void> _onSignUpRequested(
       AuthSignUpRequested event, Emitter<AuthState> emit) async {
     try {
       await _authRepository.createUserWithEmailAndPassword(
@@ -67,20 +81,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
-
 // --- NEW HANDLER ---
   Future<void> _onSignInWithGoogleRequested(
       AuthSignInWithGoogleRequested event, Emitter<AuthState> emit) async {
     try {
       await _authRepository.signInWithGoogle();
-    } catch (_) {
+    } catch (error) {
+      print('Error signing in with Google : $error');
       // Handle error, e.g., user canceled
     }
   }
 
   // ---
 
-  
   Future<void> _onSignOutRequested(
     AuthSignOutRequested event,
     Emitter<AuthState> emit,
