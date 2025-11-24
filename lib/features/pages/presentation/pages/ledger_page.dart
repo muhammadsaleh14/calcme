@@ -9,6 +9,8 @@ import 'package:calcme/features/pages/presentation/widgets/autocomplete_suggesti
 import 'package:calcme/features/pages/presentation/widgets/breadcrumb_bar.dart';
 import 'package:calcme/features/pages/presentation/widgets/new_transaction_input_card.dart';
 import 'package:calcme/features/pages/presentation/widgets/transaction_card.dart';
+import 'package:calcme/features/templates/domain/entities/template.dart';
+import 'package:calcme/features/templates/presentation/pages/template_browser_page.dart';
 import 'package:flutter/material.dart' hide Page;
 import 'package:flutter/services.dart'; // Required for SystemChannels
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -300,6 +302,31 @@ class LedgerView extends StatelessWidget {
                       labelFocusNode: labelFocusNode,
                       expressionController: expressionController,
                       expressionFocusNode: expressionFocusNode,
+                      onTemplateButtonPressed: () async {
+                        // Unfocus any text fields before navigating
+                        FocusScope.of(context).unfocus();
+
+                        // Navigate to the browser and wait for a result.
+                        // The result will be the `Template` object that the user tapped.
+                        final selectedTemplate =
+                            await Navigator.of(context).push<Template>(
+                          MaterialPageRoute(
+                            builder: (_) => const TemplateBrowserPage(),
+                          ),
+                        );
+
+                        // If the user selected a template (i.e., didn't just press the back button)
+                        if (selectedTemplate != null) {
+                          // Dispatch the event to the BLoC to update the input fields.
+                          context.read<LedgerPageBloc>().add(
+                                ApplyTemplateToInput(
+                                  expression: selectedTemplate.expression,
+                                  label: selectedTemplate.label,
+                                ),
+                              );
+                        }
+                      },
+                      // --- END OF NEW LOGIC ---
                     ),
                     const SizedBox(height: 20),
                   ],

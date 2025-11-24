@@ -70,3 +70,22 @@ class ToggleSubTopicExpansion extends LedgerPageEvent {
   @override
   List<Object> get props => [pageId];
 }
+
+class ApplyTemplateToInput extends LedgerPageEvent {
+  final String expression;
+  final String? label;
+
+  const ApplyTemplateToInput({required this.expression, this.label});
+
+  @override
+  List<Object> get props {
+    // --- THIS IS THE FIX ---
+    // We construct the list and only include the label if it's not null.
+    // This guarantees the final list is of type List<Object>, not List<Object?>.
+    return [
+      expression,
+      if (label != null) label!,
+    ];
+    // ---
+  }
+}

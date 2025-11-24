@@ -6,6 +6,8 @@ import 'package:calcme/features/calculator/presentation/bloc/calculator_bloc.dar
 import 'package:calcme/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:calcme/features/notebook/presentation/pages/notebook_page.dart';
 import 'package:calcme/features/pages/presentation/pages/ledger_page.dart';
+import 'package:calcme/features/templates/presentation/bloc/template_bloc.dart';
+import 'package:calcme/features/templates/presentation/bloc/template_event.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,6 +31,8 @@ class MyApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (context) => sl<AuthBloc>()),
         BlocProvider(create: (context) => sl<CalculatorBloc>()),
+        BlocProvider(
+            create: (context) => sl<TemplatesBloc>()..add(LoadTemplates())),
       ],
       child: const MaterialApp(
         title: 'CalcMe',

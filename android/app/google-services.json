@@ -37,6 +37,13 @@
             {
               "client_id": "174599580702-da5r513taat7htp4e58793s1p1pk0i8e.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "174599580702-odcrv3hoinkshlsajnu7q6upvelaqabs.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.calcme"
+              }
             }
           ]
         }

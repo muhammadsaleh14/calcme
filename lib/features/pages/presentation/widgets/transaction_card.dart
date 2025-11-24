@@ -1,5 +1,7 @@
 // --- File: features/pages/presentation/widgets/transaction_card.dart ---
 
+import 'package:calcme/features/templates/presentation/bloc/template_bloc.dart';
+import 'package:calcme/features/templates/presentation/bloc/template_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -113,13 +115,40 @@ class TransactionCard extends StatelessWidget {
                 ),
               ),
               // The Edit button is now always visible
-              IconButton(
-                icon: const Icon(Icons.edit_outlined,
-                    size: 20, color: Colors.grey),
-                onPressed: () => _showEditLabelDialog(context, transaction),
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Edit Main Label',
+              PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'edit_label') {
+                    _showEditLabelDialog(context, transaction);
+                  } else if (value == 'save_template') {
+                    _showSaveAsTemplateDialog(context, transaction);
+                  }
+                },
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                  const PopupMenuItem<String>(
+                    value: 'edit_label',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Edit Label'),
+                    ),
+                  ),
+                  const PopupMenuItem<String>(
+                    value: 'save_template',
+                    child: ListTile(
+                      leading: Icon(Icons.copy_all_outlined),
+                      title: Text('Save as Template'),
+                    ),
+                  ),
+                  const PopupMenuItem<String>(
+                    value: 'repeat',
+                    enabled: false, // Will be enabled in the next step
+                    child: ListTile(
+                      leading: Icon(Icons.replay_outlined),
+                      title: Text('Repeat Transaction'),
+                    ),
+                  ),
+                ],
               ),
+              // --- END OF UI CHANGE ---
             ],
           )
         ],
@@ -143,6 +172,7 @@ class TransactionCard extends StatelessWidget {
     );
   }
 }
+
 
 // The dialog for editing the MAIN transaction label remains unchanged.
 void _showEditLabelDialog(BuildContext context, TransactionObject transaction) {
@@ -171,6 +201,63 @@ void _showEditLabelDialog(BuildContext context, TransactionObject transaction) {
                   .read<LedgerPageBloc>()
                   .add(UpdateTransaction(transaction: updatedTransaction));
               Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  );
+}
+// --- THIS IS THE NEW DIALOG HELPER FUNCTION ---
+void _showSaveAsTemplateDialog(
+    BuildContext context, TransactionObject transaction) {
+  final controller = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Save as Template'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            decoration: const InputDecoration(hintText: 'Enter template name'),
+            autofocus: true,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Template name cannot be empty.';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                // Dispatch the event to the TemplatesBloc
+                context.read<TemplatesBloc>().add(CreateTemplate(
+                      name: controller.text.trim(),
+                      expression: transaction.expression,
+                      label: transaction.label,
+                    ));
+                Navigator.of(dialogContext).pop();
+
+                // Show a confirmation snackbar
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Template saved successfully!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
             },
             child: const Text('Save'),
           ),

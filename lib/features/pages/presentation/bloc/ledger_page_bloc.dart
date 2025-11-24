@@ -29,9 +29,20 @@ class LedgerPageBloc extends Bloc<LedgerPageEvent, LedgerPageState> {
     on<UpdateTransaction>(_onUpdateTransaction);
     on<AutocompleteSuggestionSelected>(_onAutocompleteSuggestionSelected);
     on<ToggleSubTopicExpansion>(_onToggleSubTopicExpansion);
+    on<ApplyTemplateToInput>(_onApplyTemplateToInput);
     // REMOVED: on<OperandLabelChanged> and on<UpdateTransaction>
   }
 
+  void _onApplyTemplateToInput(
+      ApplyTemplateToInput event, Emitter<LedgerPageState> emit) {
+    // When a template is applied, update the current input state.
+    emit(state.copyWith(
+      currentExpression: event.expression,
+      currentLabel: event.label ?? '',
+      clearError: true,
+      clearFaintSuggestion: true,
+    ));
+  }
 
 void _onToggleSubTopicExpansion(
       ToggleSubTopicExpansion event, Emitter<LedgerPageState> emit) {

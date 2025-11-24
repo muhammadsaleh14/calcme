@@ -11,6 +11,7 @@ class NewTransactionInputCard extends StatelessWidget {
   final FocusNode labelFocusNode;
   final TextEditingController expressionController;
   final FocusNode expressionFocusNode;
+  final VoidCallback onTemplateButtonPressed;
 
   const NewTransactionInputCard({
     super.key,
@@ -18,6 +19,7 @@ class NewTransactionInputCard extends StatelessWidget {
     required this.labelFocusNode,
     required this.expressionController,
     required this.expressionFocusNode,
+    required this.onTemplateButtonPressed,
   });
 
   @override
@@ -40,10 +42,16 @@ class NewTransactionInputCard extends StatelessWidget {
               onChanged: (value) {
                 context.read<LedgerPageBloc>().add(LabelChanged(value));
               },
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Add a label (optional)',
                 border: InputBorder.none,
-                prefixIcon: Icon(Icons.label_outline),
+                prefixIcon: const Icon(Icons.label_outline),
+                // --- ADD THE NEW BUTTON HERE ---
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.copy_all_outlined),
+                  tooltip: 'New from Template',
+                  onPressed: onTemplateButtonPressed, // <-- USE THE CALLBACK
+                ),
               ),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),

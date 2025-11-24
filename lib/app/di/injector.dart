@@ -10,11 +10,17 @@ import 'package:calcme/features/pages/data/repositories/page_repository_impl.dar
 import 'package:calcme/features/pages/domain/repositories/page_repository.dart';
 import 'package:calcme/features/pages/presentation/bloc/all_transactions_bloc.dart';
 import 'package:calcme/features/pages/presentation/bloc/ledger_page_bloc.dart';
+import 'package:calcme/features/templates/data/repositories/template_repository_impl.dart';
+// --- FIX: Correct import path for the implementation file ---
+import 'package:calcme/features/templates/presentation/bloc/template_bloc.dart';
 import 'package:calcme/features/variables/presentation/bloc/variables_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 import '../../../features/calculator/presentation/bloc/calculator_bloc.dart';
+// --- ADD: Import for the new data source ---
+import 'package:calcme/features/templates/data/datasources/template_firebase_datasource.dart'; 
+import 'package:calcme/features/templates/domain/repositories/template_repository.dart';
 import '../../../features/variables/data/datasources/variable_firebase_datasource.dart';
 import '../../../features/variables/data/repositories/variable_repository_impl.dart';
 import '../../../features/variables/domain/repositories/variable_repository.dart';
@@ -46,14 +52,17 @@ void setupLocator() {
   sl.registerFactory(() => NotebookBloc(pageRepository: sl()));
   sl.registerFactory(() => VariablesBloc(variableRepository: sl()));
   sl.registerFactory(() => AllTransactionsBloc(pageRepository: sl()));
+  sl.registerFactory(() => TemplatesBloc(templateRepository: sl()));
 
   // Repositories
   sl.registerLazySingleton<PageRepository>(
     () => PageRepositoryImpl(dataSource: sl(), authRepository: sl()),
   );
-
   sl.registerLazySingleton<VariableRepository>(
     () => VariableRepositoryImpl(dataSource: sl(), authRepository: sl()),
+  );
+  sl.registerLazySingleton<TemplateRepository>(
+    () => TemplateRepositoryImpl(dataSource: sl(), authRepository: sl()),
   );
 
   // Data Sources
@@ -62,6 +71,10 @@ void setupLocator() {
   );
   sl.registerLazySingleton<PageFirebaseDataSource>(
     () => PageFirebaseDataSourceImpl(firestore: sl()),
+  );
+  // --- FIX: Add the missing registration for the TemplateFirebaseDataSource ---
+  sl.registerLazySingleton<TemplateFirebaseDataSource>(
+    () => TemplateFirebaseDataSourceImpl(firestore: sl()),
   );
 
   // --- EXTERNAL ---
